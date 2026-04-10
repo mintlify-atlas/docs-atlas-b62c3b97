@@ -1,0 +1,359 @@
+---
+title: "Line Chart: Render Time-Series Data in Flutter"
+description: "Render single or multi-line charts with curved lines, filled areas, dot indicators, step-line style, and error bars using FL Chart's LineChart widget."
+---
+
+`LineChart` is FL Chart's most versatile axis-based chart. It draws one or more lines defined by a list of `FlSpot` coordinates, and supports fill areas above or below each line, customizable dot markers, dashed strokes, gradients, step-line rendering, error bars, and fully interactive touch tooltips — all with built-in implicit animations between data states.
+
+## How to use
+
+```dart
+LineChart(
+  LineChartData(
+    // see LineChartData properties below
+  ),
+  duration: Duration(milliseconds: 150), // optional
+  curve: Curves.linear,                  // optional
+);
+```
+
+## Implicit animations
+
+When you change the `LineChartData` passed to `LineChart`, the chart automatically interpolates between the old and new state using Flutter's implicit animation system. Control the speed and easing with `duration` and `curve`.
+
+```dart
+LineChart(
+  _currentData,
+  duration: const Duration(milliseconds: 400),
+  curve: Curves.easeInOut,
+)
+```
+
+<Note>
+All data classes implement `lerp()` so every visual property — spot positions, colors, gradients, bar widths, and area fills — animates smoothly.
+</Note>
+
+## LineChartData
+
+The top-level data object passed to `LineChart`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `lineBarsData` | `List<LineChartBarData>` | `[]` | Lines to draw, stacked on top of each other |
+| `betweenBarsData` | `List<BetweenBarsData>` | `[]` | Fill the area between two bar lines |
+| `titlesData` | `FlTitlesData` | `FlTitlesData()` | Axis title configuration |
+| `extraLinesData` | `ExtraLinesData` | `ExtraLinesData()` | Extra horizontal/vertical reference lines |
+| `lineTouchData` | `LineTouchData` | `LineTouchData()` | Touch and tooltip behavior |
+| `rangeAnnotations` | `RangeAnnotations` | `RangeAnnotations()` | Colored bands drawn behind the chart |
+| `showingTooltipIndicators` | `List<ShowingTooltipIndicators>` | `[]` | Manually-controlled tooltip visibility |
+| `gridData` | `FlGridData` | `FlGridData()` | Background grid lines |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Chart border |
+| `minX` / `maxX` | `double?` | auto | X-axis bounds (auto-computed if omitted, but explicit is faster) |
+| `minY` / `maxY` | `double?` | auto | Y-axis bounds |
+| `baselineX` / `baselineY` | `double` | `0` | Zero-line position for each axis |
+| `clipData` | `FlClipData` | `FlClipData.none()` | Prevent drawing outside chart bounds |
+| `backgroundColor` | `Color?` | `null` | Background fill behind the chart |
+| `rotationQuarterTurns` | `int` | `0` | Rotate chart 90° clockwise per turn (like `RotatedBox`) |
+
+## LineChartBarData
+
+Defines a single line in the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `spots` | `List<FlSpot>` | `[]` | Data points; insert `FlSpot.nullSpot` to create gaps |
+| `show` | `bool` | `true` | Show or hide this line |
+| `color` | `Color?` | `Colors.cyan` | Solid line color (use `gradient` for multi-color) |
+| `gradient` | `Gradient?` | `null` | Linear or radial gradient along the line |
+| `gradientArea` | `LineChartGradientArea` | `rectAroundTheLine` | `rectAroundTheLine` or `wholeChart` |
+| `barWidth` | `double` | `2.0` | Stroke width |
+| `isCurved` | `bool` | `false` | Smooth curve instead of straight segments |
+| `curveSmoothness` | `double` | `0.35` | Curve tension (only when `isCurved` is `true`) |
+| `preventCurveOverShooting` | `bool` | `false` | Cap overshoot on steep transitions |
+| `isStrokeCapRound` | `bool` | `false` | Round line ends |
+| `isStrokeJoinRound` | `bool` | `false` | Round line joins |
+| `belowBarData` | `BarAreaData` | `BarAreaData()` | Fill below the line |
+| `aboveBarData` | `BarAreaData` | `BarAreaData()` | Fill above the line |
+| `dotData` | `FlDotData` | `FlDotData()` | Dot markers at each spot |
+| `dashArray` | `List<int>?` | `null` | Dash pattern, e.g. `[5, 10]` |
+| `shadow` | `Shadow` | `Shadow()` | Drop shadow behind the line |
+| `isStepLineChart` | `bool` | `false` | Step-line style |
+| `lineChartStepData` | `LineChartStepData` | `LineChartStepData()` | Step direction when `isStepLineChart` is `true` |
+| `errorIndicatorData` | `FlErrorIndicatorData` | `FlErrorIndicatorData()` | Error bars from `xError`/`yError` on spots |
+
+### FlSpot
+
+```dart
+const FlSpot(double x, double y)
+```
+
+`x` grows left-to-right, `y` grows bottom-to-top. Provide `xError` or `yError` (`FlErrorRange`) to render error bars.
+
+Use `FlSpot.nullSpot` as a sentinel to break a line into disconnected segments:
+
+```dart
+spots: [
+  FlSpot(0, 1),
+  FlSpot(1, 3),
+  FlSpot.nullSpot,   // gap here
+  FlSpot(3, 2),
+  FlSpot(4, 4),
+],
+```
+
+### BarAreaData
+
+Controls the filled region below or above a line.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `false` | Enable the fill |
+| `color` | `Color?` | `Colors.blueGrey` with 50% alpha | Fill color |
+| `gradient` | `Gradient?` | `null` | Gradient fill |
+| `spotsLine` | `BarAreaSpotsLine` | `BarAreaSpotsLine()` | Vertical lines dropped from each spot |
+| `cutOffY` | `double` | `0` | Clip fill beyond this Y value |
+| `applyCutOffY` | `bool` | `false` | Enable `cutOffY` clipping |
+
+### BetweenBarsData
+
+Fills the area between two lines identified by their index in `lineBarsData`.
+
+| Property | Type | Description |
+|---|---|---|
+| `fromIndex` | `int` | Index of the first line (required) |
+| `toIndex` | `int` | Index of the second line (required) |
+| `color` | `Color?` | Fill color |
+| `gradient` | `Gradient?` | Gradient fill |
+
+### FlDotData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Show dots on all spots |
+| `checkToShowDot` | `CheckToShowDot` | show all | Per-spot visibility callback |
+| `getDotPainter` | `GetDotPainterCallback` | circle painter | Custom painter per spot |
+
+### LineChartStepData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `stepDirection` | `double` | `0.5` (middle) | `0.0` = forward, `0.5` = middle, `1.0` = backward |
+
+## Touch interactivity
+
+Configure via `LineTouchData` inside `LineChartData`:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable touch handling |
+| `handleBuiltInTouches` | `bool` | `true` | Show built-in tooltip and indicator |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Receive `FlTouchEvent` + `LineTouchResponse` |
+| `touchTooltipData` | `LineTouchTooltipData` | — | Tooltip appearance |
+| `getTouchedSpotIndicator` | `GetTouchedSpotIndicator` | default | Indicator style per touched spot |
+| `touchSpotThreshold` | `double` | `10` | Max pixel distance to register a touch |
+| `getTouchLineStart` | `GetTouchLineY` | bottom | Where the vertical indicator line starts |
+| `getTouchLineEnd` | `GetTouchLineY` | spot | Where the vertical indicator line ends |
+
+<Tip>
+To display tooltips programmatically without user interaction, set `LineTouchData(handleBuiltInTouches: false)` and populate `LineChartData.showingTooltipIndicators`.
+</Tip>
+
+## Complete example
+
+A two-line chart with gradients, filled areas, and custom axis titles:
+
+```dart
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+class MultiLineChart extends StatelessWidget {
+  const MultiLineChart({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 1.7,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          right: 18, left: 12, top: 24, bottom: 12,
+        ),
+        child: LineChart(
+          LineChartData(
+            minX: 0, maxX: 11,
+            minY: 0, maxY: 6,
+            gridData: FlGridData(
+              show: true,
+              drawVerticalLine: true,
+              horizontalInterval: 1,
+              verticalInterval: 1,
+              getDrawingHorizontalLine: (_) =>
+                  const FlLine(color: Color(0xff37434d), strokeWidth: 1),
+              getDrawingVerticalLine: (_) =>
+                  const FlLine(color: Color(0xff37434d), strokeWidth: 1),
+            ),
+            titlesData: FlTitlesData(
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 30,
+                  interval: 1,
+                  getTitlesWidget: (value, meta) {
+                    const style = TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 14,
+                    );
+                    final label = switch (value.toInt()) {
+                      2 => 'MAR', 5 => 'JUN', 8 => 'SEP', _ => '',
+                    };
+                    return SideTitleWidget(
+                      meta: meta, child: Text(label, style: style),
+                    );
+                  },
+                ),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 42,
+                  interval: 1,
+                  getTitlesWidget: (value, meta) {
+                    const style = TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 13,
+                    );
+                    final label = switch (value.toInt()) {
+                      1 => '10K', 3 => '30K', 5 => '50K', _ => '',
+                    };
+                    return Text(label, style: style, textAlign: TextAlign.left);
+                  },
+                ),
+              ),
+            ),
+            borderData: FlBorderData(
+              show: true,
+              border: Border.all(color: const Color(0xff37434d)),
+            ),
+            // Fill area between the two lines
+            betweenBarsData: [
+              BetweenBarsData(
+                fromIndex: 0,
+                toIndex: 1,
+                color: Colors.blueAccent.withValues(alpha: 0.1),
+              ),
+            ],
+            lineBarsData: [
+              // Line 1 — cyan-to-blue gradient
+              LineChartBarData(
+                spots: const [
+                  FlSpot(0, 3), FlSpot(2.6, 2), FlSpot(4.9, 5),
+                  FlSpot(6.8, 3.1), FlSpot(8, 4), FlSpot(9.5, 3), FlSpot(11, 4),
+                ],
+                isCurved: true,
+                gradient: const LinearGradient(
+                  colors: [Colors.cyan, Colors.blue],
+                ),
+                barWidth: 5,
+                isStrokeCapRound: true,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.cyan.withValues(alpha: 0.3),
+                      Colors.blue.withValues(alpha: 0.3),
+                    ],
+                  ),
+                ),
+              ),
+              // Line 2 — orange, step-style
+              LineChartBarData(
+                spots: const [
+                  FlSpot(0, 1.5), FlSpot(2.6, 3.5), FlSpot(4.9, 2),
+                  FlSpot(6.8, 4.5), FlSpot(8, 2.5), FlSpot(9.5, 4), FlSpot(11, 2),
+                ],
+                isStepLineChart: true,
+                color: Colors.orange,
+                barWidth: 3,
+                dotData: FlDotData(
+                  show: true,
+                  getDotPainter: (spot, percent, bar, index) =>
+                      FlDotCirclePainter(
+                        radius: 4,
+                        color: Colors.orange,
+                        strokeColor: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+        ),
+      ),
+    );
+  }
+}
+```
+
+<Tabs>
+  <Tab title="Curved line">
+    ```dart
+    LineChartBarData(
+      spots: const [FlSpot(0, 1), FlSpot(2, 3), FlSpot(4, 2)],
+      isCurved: true,
+      curveSmoothness: 0.3,
+      color: Colors.teal,
+      barWidth: 4,
+    )
+    ```
+  </Tab>
+  <Tab title="Step line">
+    ```dart
+    LineChartBarData(
+      spots: const [FlSpot(0, 1), FlSpot(2, 3), FlSpot(4, 2)],
+      isStepLineChart: true,
+      lineChartStepData: const LineChartStepData(
+        stepDirection: LineChartStepData.stepDirectionForward,
+      ),
+      color: Colors.purple,
+    )
+    ```
+  </Tab>
+  <Tab title="With error bars">
+    ```dart
+    LineChartBarData(
+      spots: const [
+        FlSpot(0, 2, yError: FlErrorRange(lowerBy: 0.5, upperBy: 0.5)),
+        FlSpot(1, 4, yError: FlErrorRange(lowerBy: 1.0, upperBy: 0.8)),
+      ],
+      color: Colors.red,
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+Providing `minX`, `maxX`, `minY`, and `maxY` explicitly is more performant than letting FL Chart infer them from the data on every rebuild.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Touch interactivity" href="/guides/touch-interactivity">
+    Handle tap, hover, and long-press events across all chart types.
+  </Card>
+  <Card title="Animations" href="/guides/animations">
+    Deep-dive into implicit animation configuration and swap curves.
+  </Card>
+  <Card title="Bar Chart" href="/charts/bar-chart">
+    Grouped and stacked bar charts with alignment options.
+  </Card>
+  <Card title="API Reference" href="https://pub.dev/documentation/fl_chart/latest/fl_chart/LineChart-class.html">
+    Full Dart API docs for LineChart on pub.dev.
+  </Card>
+</CardGroup>

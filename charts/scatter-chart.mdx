@@ -1,0 +1,283 @@
+---
+title: "Scatter Chart: Plot 2D Data Distributions in Flutter"
+description: "Display 2D data distributions as individually styled spots with touch tooltips, error bars, and custom dot painters using FL Chart's ScatterChart widget."
+---
+
+`ScatterChart` places `ScatterSpot` points freely on an X/Y plane. Unlike line and bar charts, spots are independent — they carry no implied ordering or connection. Each spot can have a distinct radius, color, and custom `FlDotPainter`, making scatter charts well suited for cluster visualization, correlation analysis, and animated data transitions (FL Chart morphs all spot positions with its built-in implicit animations).
+
+## How to use
+
+```dart
+ScatterChart(
+  ScatterChartData(
+    // see ScatterChartData properties below
+  ),
+  duration: Duration(milliseconds: 150), // optional
+  curve: Curves.linear,                  // optional
+);
+```
+
+## Implicit animations
+
+When the `ScatterChartData` changes, spots animate from their old positions to the new ones. Combine with a fast curve for snappy transitions:
+
+```dart
+ScatterChart(
+  _data,
+  duration: const Duration(milliseconds: 600),
+  curve: Curves.fastOutSlowIn,
+)
+```
+
+## ScatterChartData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `scatterSpots` | `List<ScatterSpot>` | `[]` | All data points to display |
+| `titlesData` | `FlTitlesData` | `FlTitlesData()` | Axis title configuration |
+| `scatterTouchData` | `ScatterTouchData` | `ScatterTouchData()` | Touch and tooltip configuration |
+| `showingTooltipIndicators` | `List<int>` | `[]` | Spot indexes with manually-shown tooltips |
+| `gridData` | `FlGridData` | `FlGridData()` | Background grid |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Chart border |
+| `minX` / `maxX` | `double?` | auto | X-axis bounds |
+| `minY` / `maxY` | `double?` | auto | Y-axis bounds |
+| `backgroundColor` | `Color?` | `null` | Background fill |
+| `rotationQuarterTurns` | `int` | `0` | Rotate chart 90° clockwise per turn |
+| `errorIndicatorData` | `FlErrorIndicatorData` | `FlErrorIndicatorData()` | Error bars from `xError`/`yError` |
+
+## ScatterSpot
+
+Each spot is an (x, y) data point with visual configuration.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `x` | `double` | required | X coordinate |
+| `y` | `double` | required | Y coordinate |
+| `show` | `bool` | `true` | Show or hide this spot |
+| `radius` | `double` | `8` | Spot radius in pixels |
+| `color` | `Color` | auto | Fill color |
+| `dotPainter` | `FlDotPainter?` | `null` | Custom painter (e.g. `FlDotCirclePainter`) |
+| `renderPriority` | `int` | `0` | Higher values render on top when spots overlap |
+| `xError` | `FlErrorRange?` | `null` | Horizontal error bar (`lowerBy`, `upperBy`) |
+| `yError` | `FlErrorRange?` | `null` | Vertical error bar |
+
+<Note>
+`ScatterSpot` is a positional constructor: `ScatterSpot(x, y)`. All other parameters are named.
+</Note>
+
+### FlDotCirclePainter
+
+The default painter — and the most commonly used one.
+
+```dart
+FlDotCirclePainter(
+  radius: 10,
+  color: Colors.blue,
+  strokeColor: Colors.white,
+  strokeWidth: 2,
+)
+```
+
+Pass this to `ScatterSpot.dotPainter` for per-spot customization.
+
+## ScatterLabelSettings
+
+Display text labels alongside each spot.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `showLabel` | `bool` | `false` | Enable labels |
+| `getLabelTextStyleFunction` | callback | `null` | Per-spot `TextStyle` |
+| `getLabelFunction` | callback | spot radius | Text to display |
+| `textDirection` | `TextDirection` | `ltr` | Text direction |
+
+## Touch interactivity
+
+Configure via `ScatterTouchData`:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable touch |
+| `handleBuiltInTouches` | `bool` | `true` | Auto-show tooltip on touched spot |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Receive `FlTouchEvent` + `ScatterTouchResponse` |
+| `touchTooltipData` | `ScatterTouchTooltipData` | — | Tooltip appearance |
+| `touchSpotThreshold` | `double` | `0` | Distance threshold for hit detection |
+
+`ScatterTouchResponse` provides a `ScatterTouchedSpot` containing:
+- `spot` — the touched `ScatterSpot`
+- `spotIndex` — its index in `scatterSpots`
+
+## Complete example
+
+A scatter chart with two clusters, custom painters, and interactive tooltips:
+
+```dart
+import 'dart:math';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+class ClusteredScatterChart extends StatefulWidget {
+  const ClusteredScatterChart({super.key});
+
+  @override
+  State<ClusteredScatterChart> createState() =>
+      _ClusteredScatterChartState();
+}
+
+class _ClusteredScatterChartState extends State<ClusteredScatterChart> {
+  int? touchedIndex;
+
+  List<ScatterSpot> _generateCluster(
+    double cx, double cy, int count, Color color, double maxRadius,
+  ) {
+    final rng = Random(cx.toInt() + cy.toInt());
+    return List.generate(count, (_) {
+      final angle = rng.nextDouble() * 2 * pi;
+      final dist = rng.nextDouble() * 6;
+      return ScatterSpot(
+        cx + dist * cos(angle),
+        cy + dist * sin(angle),
+        dotPainter: FlDotCirclePainter(
+          radius: 3 + rng.nextDouble() * maxRadius,
+          color: color.withValues(alpha: 0.6 + rng.nextDouble() * 0.4),
+          strokeColor: color,
+          strokeWidth: 1,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spots = [
+      ..._generateCluster(15, 15, 30, Colors.blue, 6),
+      ..._generateCluster(35, 35, 30, Colors.orange, 6),
+      ..._generateCluster(25, 40, 20, Colors.green, 5),
+    ];
+
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ScatterChart(
+          ScatterChartData(
+            scatterSpots: spots,
+            minX: 0, maxX: 50,
+            minY: 0, maxY: 50,
+            gridData: FlGridData(
+              show: true,
+              horizontalInterval: 10,
+              verticalInterval: 10,
+              getDrawingHorizontalLine: (_) => const FlLine(
+                color: Colors.black12, strokeWidth: 1,
+              ),
+              getDrawingVerticalLine: (_) => const FlLine(
+                color: Colors.black12, strokeWidth: 1,
+              ),
+            ),
+            borderData: FlBorderData(
+              show: true,
+              border: Border.all(color: Colors.black26),
+            ),
+            titlesData: FlTitlesData(
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  interval: 10,
+                  getTitlesWidget: (v, m) => SideTitleWidget(
+                    meta: m, child: Text(v.toInt().toString()),
+                  ),
+                ),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  interval: 10,
+                  reservedSize: 32,
+                  getTitlesWidget: (v, m) => SideTitleWidget(
+                    meta: m, child: Text(v.toInt().toString()),
+                  ),
+                ),
+              ),
+            ),
+            scatterTouchData: ScatterTouchData(
+              touchCallback: (event, response) {
+                setState(() {
+                  touchedIndex = response?.touchedSpot?.spotIndex;
+                });
+              },
+              touchTooltipData: ScatterTouchTooltipData(
+                getTooltipItems: (spot) => ScatterTooltipItem(
+                  '(${spot.x.toStringAsFixed(1)}, ${spot.y.toStringAsFixed(1)})',
+                  textStyle: const TextStyle(
+                    color: Colors.white, fontSize: 11,
+                  ),
+                ),
+                getTooltipColor: (_) => Colors.black87,
+              ),
+            ),
+          ),
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        ),
+      ),
+    );
+  }
+}
+```
+
+<Tabs>
+  <Tab title="Custom dot painter">
+    ```dart
+    ScatterSpot(
+      20, 30,
+      dotPainter: FlDotCirclePainter(
+        radius: 12,
+        color: Colors.purple.withValues(alpha: 0.7),
+        strokeColor: Colors.purple,
+        strokeWidth: 2,
+      ),
+    )
+    ```
+  </Tab>
+  <Tab title="Error bars">
+    ```dart
+    ScatterSpot(
+      10, 20,
+      xError: const FlErrorRange(lowerBy: 1.5, upperBy: 2.0),
+      yError: const FlErrorRange(lowerBy: 2.0, upperBy: 1.0),
+    )
+    ```
+  </Tab>
+  <Tab title="Disable touch">
+    ```dart
+    ScatterChartData(
+      scatterTouchData: ScatterTouchData(enabled: false),
+      // ...
+    )
+    ```
+  </Tab>
+</Tabs>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Touch interactivity" href="/guides/touch-interactivity">
+    Full reference for touch events, callbacks, and tooltips.
+  </Card>
+  <Card title="Animations" href="/guides/animations">
+    Implicit animations and swap curve configuration.
+  </Card>
+  <Card title="Line Chart" href="/charts/line-chart">
+    Connect dots into lines with filled areas and step styles.
+  </Card>
+  <Card title="API Reference" href="https://pub.dev/documentation/fl_chart/latest/fl_chart/ScatterChart-class.html">
+    Full Dart API docs for ScatterChart on pub.dev.
+  </Card>
+</CardGroup>

@@ -1,122 +1,97 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "FL Chart",
+  "theme": "palm",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#54e4fc",
+    "light": "#9f8bf5",
+    "dark": "#54e4fc"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/6d4cea01-2ff9-45a0-82c2-0836379741b9.png",
+  "logo": {
+    "light": "https://media.brand.dev/766e597a-6a02-4d40-ae57-943b641da6a1.svg",
+    "dark": "https://media.brand.dev/766e597a-6a02-4d40-ae57-943b641da6a1.svg"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/imaNNeo/fl_chart"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/imaNNeo/fl_chart"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "installation"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Chart Types",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "charts/line-chart",
+              "charts/bar-chart",
+              "charts/pie-chart",
+              "charts/scatter-chart",
+              "charts/radar-chart",
+              "charts/candlestick-chart"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Guides",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "guides/animations",
+              "guides/touch-interactivity",
+              "guides/transformations",
+              "guides/theming-and-styling"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Migration",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "migration/overview",
+              "migration/v0-70",
+              "migration/v0-67",
+              "migration/v0-55"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Base Classes",
             "pages": [
-              "api-reference/introduction"
+              "api/base-chart-data",
+              "api/axis-chart-data",
+              "api/fl-touch-event",
+              "api/common-types"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Chart APIs",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/line-chart-api",
+              "api/bar-chart-api",
+              "api/pie-chart-api",
+              "api/scatter-chart-api",
+              "api/radar-chart-api",
+              "api/candlestick-chart-api"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

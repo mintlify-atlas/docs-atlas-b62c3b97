@@ -1,0 +1,166 @@
+---
+title: "BaseChartData: FL Chart base class reference"
+description: "Reference for FL Chart's base classes: FlBorderData, FlTitlesData, AxisTitles, SideTitles, and SideTitleFitInsideData shared across all chart types."
+---
+
+Every FL Chart widget is backed by a data class that extends `BaseChartData`. The hierarchy flows from `BaseChartData` → `AxisChartData` (for charts with X/Y axes) → chart-specific data classes such as `LineChartData`, `BarChartData`, and `ScatterChartData`. Non-axis charts like `PieChartData` extend `BaseChartData` directly. Understanding the base classes lets you configure borders and titles consistently regardless of chart type.
+
+## BaseChartData
+
+`BaseChartData` is the abstract root class shared by all chart data classes. It handles border drawing and provides the interface for touch behaviour. You never instantiate it directly — use the chart-specific subclass instead.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `borderData` | `FlBorderData` | `FlBorderData()` | Controls the four-sided border drawn around the chart canvas. |
+
+See also: [AxisChartData](/api/axis-chart-data) for axis-specific properties.
+
+---
+
+## FlBorderData
+
+Controls whether a border is drawn around the chart and how it looks.
+
+```dart
+FlBorderData(
+  show: true,
+  border: Border.all(color: Colors.black, width: 1),
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | When `false`, no border is drawn regardless of the `border` value. |
+| `border` | `Border` | `Border.all()` | A Flutter `Border` object that controls each side's color, width, and style independently. |
+
+**Tip:** Use `Border.all()` for a uniform border or `Border(left: BorderSide(...), bottom: BorderSide(...))` to draw only selected sides.
+
+---
+
+## FlTitlesData
+
+Configures the axis title labels shown on each of the four sides of the chart.
+
+```dart
+FlTitlesData(
+  show: true,
+  leftTitles: AxisTitles(
+    sideTitles: SideTitles(showTitles: true, reservedSize: 44),
+  ),
+  bottomTitles: AxisTitles(
+    sideTitles: SideTitles(showTitles: true, reservedSize: 30),
+  ),
+  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+  topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Master toggle — when `false`, no titles are rendered on any side. |
+| `leftTitles` | `AxisTitles` | `AxisTitles(sideTitles: SideTitles(reservedSize: 44, showTitles: true))` | Configuration for the left axis title area. |
+| `topTitles` | `AxisTitles` | `AxisTitles(sideTitles: SideTitles(reservedSize: 30, showTitles: true))` | Configuration for the top axis title area. |
+| `rightTitles` | `AxisTitles` | `AxisTitles(sideTitles: SideTitles(reservedSize: 44, showTitles: true))` | Configuration for the right axis title area. |
+| `bottomTitles` | `AxisTitles` | `AxisTitles(sideTitles: SideTitles(reservedSize: 30, showTitles: true))` | Configuration for the bottom axis title area. |
+
+---
+
+## AxisTitles
+
+Wraps both a side-axis label strip (`SideTitles`) and an optional named axis widget for a single side of the chart.
+
+```dart
+AxisTitles(
+  axisNameWidget: const Text('Year'),
+  axisNameSize: 20,
+  sideTitles: SideTitles(showTitles: true),
+  drawBelowEverything: true,
+  sideTitleAlignment: SideTitleAlignment.outside,
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `axisNameWidget` | `Widget?` | `null` | An optional widget displayed as the axis name (e.g. a `Text('Year')` label). Shown in addition to individual tick labels. |
+| `axisNameSize` | `double` | `16` | The maximum height/width allocated for `axisNameWidget`. Has no effect when `axisNameWidget` is null. |
+| `sideTitles` | `SideTitles` | `SideTitles()` | Controls individual tick labels along the axis edge. |
+| `drawBelowEverything` | `bool` | `true` | When `true`, titles are drawn beneath chart content and tooltips. Set to `false` if titles need to appear on top. |
+| `sideTitleAlignment` | `SideTitleAlignment` | `SideTitleAlignment.outside` | Positions tick labels outside, on, or inside the chart border. |
+
+### SideTitleAlignment
+
+| Value | Description |
+|---|---|
+| `SideTitleAlignment.outside` | Labels are placed outside the chart area (default). |
+| `SideTitleAlignment.border` | Labels are aligned along the chart border edge. |
+| `SideTitleAlignment.inside` | Labels are placed inside the chart area. |
+
+---
+
+## SideTitles
+
+Configures the individual tick labels shown at regular intervals along one axis edge.
+
+```dart
+SideTitles(
+  showTitles: true,
+  interval: 1,
+  reservedSize: 40,
+  getTitlesWidget: (value, meta) {
+    return SideTitleWidget(
+      meta: meta,
+      child: Text(value.toStringAsFixed(0)),
+    );
+  },
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `showTitles` | `bool` | `false` | Whether to render tick labels for this axis side. |
+| `getTitlesWidget` | `GetTitleWidgetFunction` | `defaultGetTitle` | Callback that receives a `double` axis value and a `TitleMeta` and returns a `Widget`. Use `SideTitleWidget` as the return wrapper for correct alignment and spacing. |
+| `reservedSize` | `double` | `22` | The fixed width (vertical axes) or height (horizontal axes) in logical pixels reserved for the label strip. All labels are constrained to this space. |
+| `interval` | `double?` | `null` | Step between consecutive labels. When `null`, FL Chart calculates an interval automatically based on the visible range. Cannot be `0`. |
+| `minIncluded` | `bool` | `true` | When `true`, always renders a label for the minimum axis value even if it does not fall on an `interval` boundary. |
+| `maxIncluded` | `bool` | `true` | When `true`, always renders a label for the maximum axis value even if it does not fall on an `interval` boundary. |
+
+### GetTitleWidgetFunction
+
+```dart
+typedef GetTitleWidgetFunction = Widget Function(double value, TitleMeta meta);
+```
+
+`TitleMeta` provides contextual rendering information including `min`, `max`, `parentAxisSize`, `axisPosition`, `appliedInterval`, `formattedValue`, `axisSide`, and `rotationQuarterTurns`.
+
+---
+
+## SideTitleFitInsideData
+
+Forces a `SideTitleWidget` child to stay inside the bounds of its parent axis area, preventing labels at the edges from being clipped.
+
+```dart
+// Recommended: create from TitleMeta provided in getTitlesWidget
+SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 6)
+
+// Disable fit-inside behaviour
+SideTitleFitInsideData.disable()
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | required | When `true`, the widget is translated to remain inside the axis bounding box. When `false`, no adjustment is applied. |
+| `axisPosition` | `double` | required | The pixel position of the label along its axis, used to compute required translations. |
+| `parentAxisSize` | `double` | required | The total width or height of the parent axis area in pixels. |
+| `distanceFromEdge` | `double` | `6` | Minimum gap in pixels between the label widget and the nearest axis edge. |
+
+**Factory constructors:**
+
+- `SideTitleFitInsideData.fromTitleMeta(meta, {enabled, distanceFromEdge})` — builds from `TitleMeta`; the recommended approach.
+- `SideTitleFitInsideData.disable()` — returns a disabled instance with all values set to `0`.
+
+---
+
+## Related pages
+
+- [AxisChartData](/api/axis-chart-data) — axis-specific properties (grid, scale, range annotations)
+- [Common types](/api/common-types) — `FlSpot`, `FlLine`, `FlLabel`, and other shared data classes

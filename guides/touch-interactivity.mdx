@@ -1,0 +1,163 @@
+---
+title: "Touch and gesture handling in FL Chart"
+description: "FL Chart maps pointer events to chart data via FlTouchEvent and touchCallback. Enable built-in tooltips or write custom interaction logic for any chart type."
+---
+
+FL Chart provides a layered touch system that converts raw pointer events into chart-aware responses. When a user taps, drags, or hovers over a chart, the renderer captures the gesture, identifies which data point or bar was touched, and delivers that information to your code through a callback. You can use the built-in tooltip behaviour, write your own interaction logic, or combine both.
+
+## Interaction flow
+
+<Steps>
+  <Step title="Event captured">
+    The chart renderer captures a pointer event and wraps it in an `FlTouchEvent` subclass (for example, `FlTapUpEvent` or `FlPanUpdateEvent`).
+  </Step>
+  <Step title="Response calculated">
+    The event is passed to the chart's painter, which calculates a `TouchResponse` (for example, `LineTouchResponse` or `BarTouchResponse`) containing the touched spot's data and position.
+  </Step>
+  <Step title="Callback invoked">
+    The `touchCallback` function you provided in the chart's touch data is called with both the original event and the calculated response.
+  </Step>
+</Steps>
+
+## Built-in tooltips
+
+Setting `handleBuiltInTouches: true` (the default) makes the chart show a tooltip bubble and a spot indicator automatically on touch. You configure its appearance through `touchTooltipData`.
+
+<Tabs>
+  <Tab title="Line chart">
+    ```dart
+    LineChart(
+      LineChartData(
+        lineTouchData: LineTouchData(
+          handleBuiltInTouches: true,
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (touchedSpot) => Colors.blueGrey.withOpacity(0.8),
+            getTooltipItems: (touchedSpots) {
+              return touchedSpots.map((spot) {
+                return LineTooltipItem(
+                  spot.y.toStringAsFixed(1),
+                  const TextStyle(color: Colors.white),
+                );
+              }).toList();
+            },
+          ),
+        ),
+      ),
+    )
+    ```
+  </Tab>
+  <Tab title="Bar chart">
+    ```dart
+    BarChart(
+      BarChartData(
+        barTouchData: BarTouchData(
+          handleBuiltInTouches: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (group) => Colors.blueGrey.withOpacity(0.8),
+            getTooltipItems: (touchedGroups) {
+              return touchedGroups.map((group) {
+                return BarTooltipItem(
+                  group.bar.toY.toStringAsFixed(1),
+                  const TextStyle(color: Colors.white),
+                );
+              }).toList();
+            },
+          ),
+        ),
+      ),
+    )
+    ```
+  </Tab>
+</Tabs>
+
+## Custom touch handling
+
+Use `touchCallback` when you need to respond to touch events beyond what the built-in tooltips provide — for example, navigating to a detail screen, updating external state, or filtering data.
+
+```dart
+LineChart(
+  LineChartData(
+    lineTouchData: LineTouchData(
+      touchCallback: (FlTouchEvent event, LineTouchResponse? touchResponse) {
+        if (event is FlTapUpEvent) {
+          final spot = touchResponse?.lineBarSpots?.first;
+          if (spot != null) {
+            print('Tapped spot at x=${spot.x}, y=${spot.y}');
+          }
+        }
+      },
+    ),
+  ),
+)
+```
+
+You can use `touchCallback` alongside `handleBuiltInTouches: true` — the built-in tooltip still displays while your callback handles additional logic.
+
+## FlTouchEvent types
+
+The `FlTouchEvent` base class has these concrete subclasses:
+
+| Event | Trigger |
+|---|---|
+| `FlPanDownEvent` | Pointer contacts the screen and might begin to move |
+| `FlPanStartEvent` | Pointer has contacted the screen and begun moving |
+| `FlPanUpdateEvent` | Pointer in contact with screen has moved again |
+| `FlPanCancelEvent` | Pan gesture was cancelled |
+| `FlPanEndEvent` | Pointer lifted after a pan gesture |
+| `FlTapDownEvent` | Pointer contacts the screen for a potential tap |
+| `FlTapCancelEvent` | Potential tap was cancelled |
+| `FlTapUpEvent` | Tap completed — pointer lifted |
+| `FlLongPressStart` | Pointer held at the same position for a long duration |
+| `FlLongPressMoveUpdate` | Pointer moving after a long press was detected |
+| `FlLongPressEnd` | Pointer lifted after a long press gesture |
+| `FlPointerEnterEvent` | Pointer entered the chart area (desktop/web) |
+| `FlPointerHoverEvent` | Pointer moved over the chart without contact (desktop/web) |
+| `FlPointerExitEvent` | Pointer left the chart area (desktop/web) |
+
+Check the event type inside your callback using `is`:
+
+```dart
+touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
+  if (event is FlPointerHoverEvent) {
+    // Handle hover on desktop or web
+  } else if (event is FlLongPressStart) {
+    // Handle long press
+  }
+},
+```
+
+## Mouse cursor (desktop and web)
+
+Use `mouseCursorResolver` to change the cursor based on what the pointer is over:
+
+```dart
+LineTouchData(
+  mouseCursorResolver: (FlTouchEvent event, LineTouchResponse? response) {
+    if (response?.lineBarSpots?.isNotEmpty ?? false) {
+      return SystemMouseCursors.click;
+    }
+    return MouseCursor.defer;
+  },
+)
+```
+
+The same `mouseCursorResolver` property is available on `BarTouchData`.
+
+## Disabling touch
+
+Set `enabled: false` on the touch data object to turn off all touch behaviour for a chart:
+
+```dart
+LineChart(
+  LineChartData(
+    lineTouchData: LineTouchData(enabled: false),
+  ),
+)
+```
+
+## Related pages
+
+- [LineChart](/charts/line-chart)
+- [BarChart](/charts/bar-chart)
+- [PieChart](/charts/pie-chart)
+- [ScatterChart](/charts/scatter-chart)

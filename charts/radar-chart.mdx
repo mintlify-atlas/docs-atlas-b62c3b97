@@ -1,0 +1,252 @@
+---
+title: "Radar Chart: Compare Multi-Axis Data in Flutter"
+description: "Visualize multivariate data on a spider-web grid with multiple datasets, axis titles, fill colors, and touch callbacks using FL Chart's RadarChart widget."
+---
+
+`RadarChart` (also called a spider or web chart) renders multiple variables as axes radiating from a center point. Each `RadarDataSet` is a polygon connecting values on those axes, allowing direct visual comparison of several entities at once. FL Chart supports circular or polygonal grid shapes, configurable tick counts, per-dataset fill colors and gradients, and built-in implicit animations between data states.
+
+## How to use
+
+```dart
+RadarChart(
+  RadarChartData(
+    // see RadarChartData properties below
+  ),
+  duration: Duration(milliseconds: 150), // optional
+  curve: Curves.linear,                  // optional
+);
+```
+
+## Implicit animations
+
+Changing `RadarChartData` triggers smooth interpolation of entry values, fill colors, border widths, and entry radii. This makes `RadarChart` well suited for animated comparisons, such as a "before/after" reveal.
+
+```dart
+RadarChart(
+  _buildData(selectedIndex),
+  duration: const Duration(milliseconds: 400),
+  curve: Curves.easeInOut,
+)
+```
+
+## RadarChartData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `dataSets` | `List<RadarDataSet>` | `[]` | The datasets (polygons) to display |
+| `radarBackgroundColor` | `Color` | `Colors.transparent` | Fill behind all datasets |
+| `radarShape` | `RadarShape` | `RadarShape.circle` | `circle` or `polygon` grid outline |
+| `radarBorderData` | `BorderSide` | black, width 2 | Outermost circle/polygon border |
+| `getTitle` | `GetTitleByIndexFunction?` | `null` | Return a `RadarChartTitle` for each axis |
+| `titleTextStyle` | `TextStyle` | black, size 12 | Style for axis titles |
+| `titlePositionPercentageOffset` | `double` | `0.2` | How far titles sit from the outer ring (0–1) |
+| `tickCount` | `int` | `1` | Number of concentric grid rings |
+| `ticksTextStyle` | `TextStyle` | black, size 10 | Text style for tick value labels |
+| `tickBorderData` | `BorderSide` | black, width 2 | Style for tick ring borders |
+| `gridBorderData` | `BorderSide` | black, width 2 | Style for axis spoke lines |
+| `radarTouchData` | `RadarTouchData` | `RadarTouchData()` | Touch and callback configuration |
+| `isMinValueAtCenter` | `bool` | `false` | Place the minimum value at the center instead of zero |
+
+## RadarDataSet
+
+One polygon in the chart, corresponding to a single entity or category.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `dataEntries` | `List<RadarEntry>` | `[]` | Values along each axis (must match count across all datasets) |
+| `fillColor` | `Color` | `Colors.black12` | Interior polygon fill color |
+| `fillGradient` | `Gradient?` | `null` | Gradient fill |
+| `borderColor` | `Color` | `Colors.blueAccent` | Polygon outline color |
+| `borderWidth` | `double` | `2.0` | Polygon outline width |
+| `entryRadius` | `double` | `5.0` | Radius of the dot drawn at each entry |
+
+## RadarEntry
+
+A single value along one axis.
+
+```dart
+RadarEntry(value: 250)
+```
+
+The `value` is a bare `double`. FL Chart derives the axis scale from the min and max across all datasets.
+
+## RadarChartTitle
+
+Returned from `getTitle` to label each axis.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | required | Title text |
+| `angle` | `double` | `0` | Rotation in degrees |
+| `positionPercentageOffset` | `double?` | `null` | Override per-title radial offset |
+| `children` | `List<InlineSpan>?` | `null` | Rich text spans for styled titles |
+
+<Tip>
+The `angle` passed to `getTitle` is the natural tangent angle for that axis. Pass it through unchanged for readable labels, or add an offset for a different orientation.
+</Tip>
+
+## Touch interactivity
+
+Configure via `RadarTouchData`:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable touch |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Receive `FlTouchEvent` + `RadarTouchResponse` |
+| `touchSpotThreshold` | `double` | `10` | Pixel distance for hit detection |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `null` | Change cursor on hover |
+
+`RadarTouchResponse` contains a `RadarTouchedSpot` with:
+- `touchedDataSet` — the `RadarDataSet` that was tapped
+- `touchedDataSetIndex` — its index in `dataSets`
+- `touchedRadarEntry` — the `RadarEntry` closest to the tap
+- `touchedRadarEntryIndex` — its axis index
+
+## Complete example
+
+A radar chart comparing five audience categories across three platforms:
+
+```dart
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+class AudienceRadarChart extends StatefulWidget {
+  const AudienceRadarChart({super.key});
+
+  @override
+  State<AudienceRadarChart> createState() =>
+      _AudienceRadarChartState();
+}
+
+class _AudienceRadarChartState extends State<AudienceRadarChart> {
+  int selectedDataSetIndex = -1;
+
+  final _titles = ['Fashion', 'Art & Tech', 'Entertainment', 'Off-road', 'Boxing'];
+  final _data = [
+    // [Mobile, TV, Desktop]
+    [300.0, 50.0,  250.0],
+    [250.0, 100.0, 200.0],
+    [200.0, 150.0, 50.0],
+    [150.0, 200.0, 150.0],
+    [100.0, 250.0, 100.0],
+  ];
+  final _colors = [
+    Colors.redAccent,
+    Colors.cyanAccent,
+    Colors.white70,
+    Colors.amberAccent,
+    Colors.greenAccent,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 1.3,
+      child: RadarChart(
+        RadarChartData(
+          radarTouchData: RadarTouchData(
+            touchCallback: (FlTouchEvent event, response) {
+              setState(() {
+                if (!event.isInterestedForInteractions) {
+                  selectedDataSetIndex = -1;
+                  return;
+                }
+                selectedDataSetIndex =
+                    response?.touchedSpot?.touchedDataSetIndex ?? -1;
+              });
+            },
+          ),
+          dataSets: List.generate(_data.length, (i) {
+            final isSelected = selectedDataSetIndex == -1 ||
+                i == selectedDataSetIndex;
+            return RadarDataSet(
+              dataEntries: _data[i]
+                  .map((v) => RadarEntry(value: v))
+                  .toList(),
+              fillColor: _colors[i].withValues(
+                alpha: isSelected ? 0.2 : 0.05,
+              ),
+              borderColor: _colors[i].withValues(
+                alpha: isSelected ? 1.0 : 0.25,
+              ),
+              borderWidth: isSelected ? 2.5 : 1.5,
+              entryRadius: isSelected ? 4 : 2,
+            );
+          }),
+          getTitle: (index, angle) => RadarChartTitle(
+            text: _titles[index],
+            angle: angle,
+          ),
+          titleTextStyle: const TextStyle(
+            color: Colors.white70, fontSize: 13,
+          ),
+          titlePositionPercentageOffset: 0.2,
+          tickCount: 3,
+          tickBorderData: const BorderSide(color: Colors.transparent),
+          ticksTextStyle: const TextStyle(
+            color: Colors.transparent, fontSize: 10,
+          ),
+          gridBorderData: const BorderSide(
+            color: Colors.white24, width: 1,
+          ),
+          radarBorderData: const BorderSide(color: Colors.transparent),
+          radarBackgroundColor: Colors.transparent,
+          borderData: FlBorderData(show: false),
+        ),
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+}
+```
+
+<Tabs>
+  <Tab title="Polygon shape">
+    ```dart
+    RadarChartData(
+      radarShape: RadarShape.polygon,
+      dataSets: [ /* ... */ ],
+    )
+    ```
+  </Tab>
+  <Tab title="Min value at center">
+    ```dart
+    RadarChartData(
+      isMinValueAtCenter: true,
+      dataSets: [ /* ... */ ],
+    )
+    ```
+  </Tab>
+  <Tab title="Gradient fill">
+    ```dart
+    RadarDataSet(
+      fillGradient: RadialGradient(
+        colors: [Colors.blue.withValues(alpha: 0.4), Colors.transparent],
+      ),
+      dataEntries: [ /* ... */ ],
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+All `RadarDataSet.dataEntries` lists must have the same length. If lengths differ, FL Chart will throw an assertion error at paint time.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Touch interactivity" href="/guides/touch-interactivity">
+    Handle dataset and entry touch events.
+  </Card>
+  <Card title="Animations" href="/guides/animations">
+    Configure swap animation duration and curves.
+  </Card>
+  <Card title="Bar Chart" href="/charts/bar-chart">
+    Alternative for comparing discrete category values.
+  </Card>
+  <Card title="API Reference" href="https://pub.dev/documentation/fl_chart/latest/fl_chart/RadarChart-class.html">
+    Full Dart API docs for RadarChart on pub.dev.
+  </Card>
+</CardGroup>

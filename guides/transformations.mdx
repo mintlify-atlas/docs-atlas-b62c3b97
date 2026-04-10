@@ -1,0 +1,154 @@
+---
+title: "Zoom and pan transformations for charts"
+description: "Add pinch-to-zoom and pan to FL Chart using FlTransformationConfig. Control scale axis, min/max scale, and programmatic transforms via TransformationController."
+---
+
+FL Chart's transformation feature lets users zoom and pan axis-based charts interactively, similar to Flutter's `InteractiveViewer` widget. Transformations are purely visual — they don't modify the underlying data. This makes them well-suited for exploring dense datasets or letting users focus on specific time ranges or value regions without changing the chart's data model.
+
+## Basic usage
+
+Pass a `FlTransformationConfig` to your chart's `transformationConfig` property to enable zoom and pan:
+
+```dart
+LineChart(
+  LineChartData(...),
+  transformationConfig: FlTransformationConfig(
+    scaleAxis: FlScaleAxis.horizontal,
+    minScale: 1.0,
+    maxScale: 2.5,
+  ),
+)
+```
+
+By default, `scaleAxis` is `FlScaleAxis.none`, which disables all transformations. You must set a scale axis to opt in.
+
+## FlScaleAxis values
+
+The `FlScaleAxis` enum controls which axes can be scaled:
+
+| Value | Behaviour |
+|---|---|
+| `FlScaleAxis.horizontal` | Zooms and pans horizontally only |
+| `FlScaleAxis.vertical` | Zooms and pans vertically only |
+| `FlScaleAxis.free` | Zooms and pans in both directions freely |
+| `FlScaleAxis.none` | No transformations (default) |
+
+## Configuration options
+
+`FlTransformationConfig` accepts the following properties:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `scaleAxis` | `FlScaleAxis` | `FlScaleAxis.none` | Which axis to scale |
+| `minScale` | `double` | `1.0` | Minimum zoom level (must be ≥ 1.0) |
+| `maxScale` | `double` | `2.5` | Maximum zoom level (must be ≥ `minScale`) |
+| `panEnabled` | `bool` | `true` | Whether the user can pan the chart |
+| `scaleEnabled` | `bool` | `true` | Whether the user can scale (zoom) the chart |
+| `trackpadScrollCausesScale` | `bool` | `false` | Whether trackpad scroll zooms instead of panning |
+| `transformationController` | `TransformationController?` | `null` | Controller for programmatic transforms |
+
+<Warning>
+`minScale` must be greater than or equal to `1.0`. Values below `1` will cause an assertion error. `maxScale` must also be greater than or equal to `minScale`.
+</Warning>
+
+## Advanced usage with TransformationController
+
+For programmatic control — such as zoom buttons, a reset action, or animated transitions — provide a `TransformationController`. You are responsible for disposing it when the widget is removed from the tree.
+
+```dart
+class ChartWithControls extends StatefulWidget {
+  @override
+  State<ChartWithControls> createState() => _ChartWithControlsState();
+}
+
+class _ChartWithControlsState extends State<ChartWithControls> {
+  late TransformationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TransformationController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: 1.4,
+          child: LineChart(
+            LineChartData(...),
+            transformationConfig: FlTransformationConfig(
+              scaleAxis: FlScaleAxis.horizontal,
+              minScale: 1.0,
+              maxScale: 25.0,
+              transformationController: _controller,
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            IconButton(
+              icon: Icon(Icons.zoom_in),
+              onPressed: () {
+                _controller.value *= Matrix4.diagonal3Values(1.1, 1.1, 1);
+              },
+            ),
+            IconButton(
+              icon: Icon(Icons.zoom_out),
+              onPressed: () {
+                _controller.value *= Matrix4.diagonal3Values(0.9, 0.9, 1);
+              },
+            ),
+            IconButton(
+              icon: Icon(Icons.refresh),
+              onPressed: () {
+                _controller.value = Matrix4.identity();
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+```
+
+Resetting the view is as simple as setting the controller's value back to an identity matrix:
+
+```dart
+_controller.value = Matrix4.identity();
+```
+
+<Warning>
+When using a custom `TransformationController`, FL Chart does not prevent the user from panning the chart outside the visible area. You are responsible for constraining the transformation. See `AxisChartScaffoldWidget` in the source for a reference implementation.
+</Warning>
+
+## Chart-specific limitations
+
+<Warning>
+**BarChart alignment**: When `BarChartData` uses `BarChartAlignment.center`, `BarChartAlignment.start`, or `BarChartAlignment.end`, horizontal scaling is not supported. Use `BarChartAlignment.spaceEvenly`, `spaceAround`, or `spaceBetween` if you need horizontal zoom on a bar chart.
+</Warning>
+
+LineChart and ScatterChart support all transformation types without restrictions.
+
+## Best practices
+
+- Always call `_controller.dispose()` in your widget's `dispose()` method to avoid memory leaks.
+- Set `minScale: 1.0` to prevent the user from zooming out beyond the chart's original size.
+- Set a reasonable `maxScale` — very high values (such as `100.0`) can make the chart difficult to navigate back from.
+- Consider your `scaleAxis` relative to your chart's `BarChartAlignment` for bar charts.
+- If you display touch indicators (such as tooltips), consider providing a UI affordance to temporarily disable panning so users can explore data by dragging rather than scrolling the view.
+- Add a reset button when `maxScale` is large — users can easily get lost without one.
+
+## Related pages
+
+- [LineChart](/charts/line-chart)
+- [BarChart](/charts/bar-chart)
+- [ScatterChart](/charts/scatter-chart)

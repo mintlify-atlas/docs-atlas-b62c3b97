@@ -1,0 +1,294 @@
+---
+title: "Theming and styling FL Chart"
+description: "Style FL Chart with FlGridData, FlBorderData, FlTitlesData, colors, gradients, and FlLine. Charts inherit your app's theme for text styles automatically."
+---
+
+FL Chart exposes a consistent set of styling properties across every chart type. Grid lines, axis titles, borders, colors, and gradients are all configurable through dedicated data classes that compose inside `LineChartData`, `BarChartData`, and other chart data objects. Text styles respect your app's `Theme` by default — FL Chart merges user-provided styles with the ambient `DefaultTextStyle`, so charts adapt to light and dark themes without extra work.
+
+## Grid lines (FlGridData)
+
+`FlGridData` controls the background grid drawn behind the chart. You can configure horizontal and vertical lines independently, change their style per-value, or hide them entirely.
+
+```dart
+LineChartData(
+  gridData: FlGridData(
+    show: true,
+    drawHorizontalLine: true,
+    horizontalInterval: 1.0,
+    getDrawingHorizontalLine: (value) {
+      return FlLine(
+        color: Colors.grey.withOpacity(0.3),
+        strokeWidth: 1,
+      );
+    },
+    drawVerticalLine: true,
+    verticalInterval: 1.0,
+    getDrawingVerticalLine: (value) {
+      return FlLine(
+        color: Colors.grey.withOpacity(0.3),
+        strokeWidth: 1,
+        dashArray: [5, 5],
+      );
+    },
+  ),
+)
+```
+
+Key `FlGridData` properties:
+
+| Property | Default | Description |
+|---|---|---|
+| `show` | `true` | Show or hide the entire grid |
+| `drawHorizontalLine` | `true` | Show horizontal grid lines |
+| `horizontalInterval` | `null` | Spacing between horizontal lines (auto-calculated if null) |
+| `getDrawingHorizontalLine` | `defaultGridLine` | Returns an `FlLine` style for a given axis value |
+| `checkToShowHorizontalLine` | shows all | Predicate to conditionally hide specific lines |
+| `drawVerticalLine` | `true` | Show vertical grid lines |
+| `verticalInterval` | `null` | Spacing between vertical lines (auto-calculated if null) |
+| `getDrawingVerticalLine` | `defaultGridLine` | Returns an `FlLine` style for a given axis value |
+
+## Border (FlBorderData)
+
+`FlBorderData` controls the rectangle drawn around the chart area.
+
+```dart
+LineChartData(
+  borderData: FlBorderData(
+    show: true,
+    border: Border(
+      bottom: BorderSide(color: Colors.black, width: 1),
+      left: BorderSide(color: Colors.black, width: 1),
+      right: BorderSide(color: Colors.transparent),
+      top: BorderSide(color: Colors.transparent),
+    ),
+  ),
+)
+```
+
+The default is `Border.all(color: Colors.black, width: 1.0)`. To hide the border entirely, set `show: false`.
+
+## Axis titles (FlTitlesData)
+
+`FlTitlesData` controls the labels drawn outside each axis. Each side is configured with an `AxisTitles` that holds a `SideTitles`.
+
+```dart
+LineChartData(
+  titlesData: FlTitlesData(
+    show: true,
+    bottomTitles: AxisTitles(
+      sideTitles: SideTitles(
+        showTitles: true,
+        reservedSize: 30,
+        interval: 1,
+        getTitlesWidget: (value, meta) {
+          return Text(
+            value.toInt().toString(),
+            style: const TextStyle(fontSize: 12),
+          );
+        },
+      ),
+    ),
+    leftTitles: AxisTitles(
+      axisNameWidget: const Text('Value'),
+      axisNameSize: 16,
+      sideTitles: SideTitles(
+        showTitles: true,
+        reservedSize: 40,
+        getTitlesWidget: (value, meta) {
+          return Text(value.toStringAsFixed(1));
+        },
+      ),
+    ),
+    topTitles: AxisTitles(
+      sideTitles: SideTitles(showTitles: false),
+    ),
+    rightTitles: AxisTitles(
+      sideTitles: SideTitles(showTitles: false),
+    ),
+  ),
+)
+```
+
+Key `SideTitles` properties:
+
+| Property | Default | Description |
+|---|---|---|
+| `showTitles` | `false` | Show or hide side titles |
+| `getTitlesWidget` | `defaultGetTitle` | Returns a widget for a given axis value |
+| `reservedSize` | `22` | Space reserved for the titles area in pixels |
+| `interval` | `null` | Value interval between labels (auto-calculated if null) |
+| `minIncluded` | `true` | Whether to include the minimum data value label |
+| `maxIncluded` | `true` | Whether to include the maximum data value label |
+
+`AxisTitles` also accepts an `axisNameWidget` to display a label for the whole axis (like a Y-axis name), and `drawBehindEverything` to avoid the name appearing on top of tooltips.
+
+## Colors and gradients
+
+Most visual elements accept either a `color` or a `gradient`. The two are mutually exclusive — if you provide a gradient, the solid color is ignored.
+
+```dart
+// Solid color line
+LineChartBarData(
+  spots: spots,
+  color: Colors.blue,
+  barWidth: 3,
+)
+
+// Gradient line
+LineChartBarData(
+  spots: spots,
+  gradient: LinearGradient(
+    colors: [Colors.blue, Colors.green],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  ),
+  barWidth: 3,
+)
+```
+
+The same pattern applies to `BarChartRodData`, `BarAreaData`, `BetweenBarsData`, and range annotations:
+
+```dart
+BarChartRodData(
+  toY: 8,
+  gradient: LinearGradient(
+    colors: [Colors.cyan, Colors.blue],
+    begin: Alignment.bottomCenter,
+    end: Alignment.topCenter,
+  ),
+  width: 16,
+)
+```
+
+## FlLine styling
+
+`FlLine` is the shared style type used for grid lines, extra lines, and touch indicators. It supports solid colors, gradients, stroke width, and dash patterns.
+
+```dart
+FlLine(
+  color: Colors.blue,
+  strokeWidth: 2,
+  dashArray: [5, 10], // 5px dash, 10px gap
+)
+```
+
+Use `dashArray` to create dashed or dotted lines. The array alternates between dash length and gap length and repeats circularly — `[5, 10]` gives 5px dashes separated by 10px gaps.
+
+## Background color
+
+Every chart data class accepts a `backgroundColor` that is drawn behind the chart area (behind even the grid lines):
+
+```dart
+LineChartData(
+  backgroundColor: Colors.black12,
+)
+```
+
+## Text styles and theme awareness
+
+When you set a `TextStyle` on titles, tooltips, or labels, FL Chart merges it with the ambient `DefaultTextStyle` from your app's theme. Leaving `style` as `null` or setting `inherit: true` will inherit the theme's base text style automatically.
+
+This means charts automatically adapt to light and dark mode if your `TextStyle` only specifies overrides like `fontSize` or `fontWeight`, without hardcoding `color`.
+
+```dart
+getTitlesWidget: (value, meta) {
+  return Text(
+    value.toStringAsFixed(0),
+    style: const TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.bold,
+      // No color set — inherits from theme
+    ),
+  );
+},
+```
+
+<Note>
+FL Chart's painters use `Utils().getThemeAwareTextStyle(context, style)` internally when rendering text on the canvas. This merges your provided style with the app theme before drawing, ensuring consistent theme awareness throughout.
+</Note>
+
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion title="How do I hide all grid lines?">
+    Set `show: false` on `FlGridData`:
+
+    ```dart
+    LineChartData(
+      gridData: FlGridData(show: false),
+    )
+    ```
+
+    Or hide just one direction:
+
+    ```dart
+    FlGridData(
+      drawHorizontalLine: false,
+      drawVerticalLine: true,
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="How do I show only the bottom and left borders?">
+    Construct a `Border` with only the sides you want:
+
+    ```dart
+    FlBorderData(
+      border: Border(
+        bottom: BorderSide(color: Colors.black, width: 1),
+        left: BorderSide(color: Colors.black, width: 1),
+      ),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="How do I style the tooltip background per data point?">
+    Use `getTooltipColor` on `LineTouchTooltipData` or `BarTouchTooltipData`:
+
+    ```dart
+    LineTouchTooltipData(
+      getTooltipColor: (spot) {
+        return spot.y > 5 ? Colors.red : Colors.green;
+      },
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="How do I add a dashed extra line to a LineChart?">
+    Use `ExtraLinesData` with an `FlLine` that has a `dashArray`:
+
+    ```dart
+    LineChartData(
+      extraLinesData: ExtraLinesData(
+        horizontalLines: [
+          HorizontalLine(
+            y: 5.0,
+            color: Colors.red,
+            strokeWidth: 2,
+            dashArray: [8, 4],
+          ),
+        ],
+      ),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="Why are my axis labels getting cut off?">
+    Increase `reservedSize` on the corresponding `SideTitles`. The reserved size controls how much space is allocated outside the chart area for labels:
+
+    ```dart
+    leftTitles: AxisTitles(
+      sideTitles: SideTitles(
+        showTitles: true,
+        reservedSize: 48, // Increase from the default 22
+      ),
+    )
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Related pages
+
+- [LineChart](/charts/line-chart)
+- [BarChart](/charts/bar-chart)
+- [Base chart properties](/api/base-chart-data)

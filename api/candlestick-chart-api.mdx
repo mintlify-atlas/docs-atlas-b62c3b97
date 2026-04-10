@@ -1,0 +1,213 @@
+---
+title: "Candlestick Chart API Reference for FL Chart"
+description: "Complete API reference for FL Chart's CandlestickChart widget — OHLC spots, custom painters, touch tooltips, and style configuration."
+---
+
+The `CandlestickChart` widget renders Open-High-Low-Close (OHLC) financial data as candlestick shapes on a time-series axis. Each candle is drawn by a pluggable painter that you can replace with your own implementation. The default painter colours bullish candles green and bearish candles red and exposes a `CandlestickStyle` object for full appearance control.
+
+For a guided introduction and live examples, see the [Candlestick Chart](/charts/candlestick-chart) page.
+
+---
+
+## Quick-start example
+
+```dart
+CandlestickChart(
+  CandlestickChartData(
+    candlestickSpots: [
+      CandlestickSpot(x: 0, open: 10, high: 15, low: 8,  close: 13),
+      CandlestickSpot(x: 1, open: 13, high: 17, low: 11, close: 11),
+      CandlestickSpot(x: 2, open: 11, high: 14, low: 9,  close: 14),
+    ],
+  ),
+  duration: const Duration(milliseconds: 150),
+)
+```
+
+---
+
+## CandlestickChart widget
+
+The top-level widget. Extends `ImplicitlyAnimatedWidget`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `data` | `CandlestickChartData` | required | All chart configuration. |
+| `duration` | `Duration` | `Duration(milliseconds: 150)` | Animation duration when data changes. |
+| `curve` | `Curve` | `Curves.linear` | Animation curve when data changes. |
+
+---
+
+## CandlestickChartData
+
+Holds all rendering and interaction data for a `CandlestickChart`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `candlestickSpots` | `List<CandlestickSpot>` | `[]` | OHLC data points to render. |
+| `candlestickPainter` | `FlCandlestickPainter` | `DefaultCandlestickPainter()` | Painter responsible for drawing each candle. Replace with a custom implementation to fully control rendering. |
+| `titlesData` | `FlTitlesData` | `FlTitlesData()` | Axis label configuration. |
+| `candlestickTouchData` | `CandlestickTouchData` | `CandlestickTouchData()` | Touch and hover interaction configuration. |
+| `showingTooltipIndicators` | `List<int>` | `[]` | Indexes of spots that show tooltips without a touch event. Requires disabling built-in touches. |
+| `gridData` | `FlGridData` | `FlGridData()` | Background grid configuration. |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Border drawn around the chart. |
+| `minX` | `double?` | inferred | Minimum x-axis value. |
+| `maxX` | `double?` | inferred | Maximum x-axis value. |
+| `baselineX` | `double` | `0` | Baseline of the x-axis. |
+| `minY` | `double?` | inferred | Minimum y-axis value. |
+| `maxY` | `double?` | inferred | Maximum y-axis value. |
+| `baselineY` | `double` | `0` | Baseline of the y-axis. |
+| `rangeAnnotations` | `RangeAnnotations` | `RangeAnnotations()` | Highlighted background ranges behind the chart. |
+| `clipData` | `FlClipData` | `FlClipData.none()` | Clip drawing to the chart bounding box. |
+| `backgroundColor` | `Color?` | `null` | Solid colour drawn behind everything. |
+| `rotationQuarterTurns` | `int` | `0` | Rotate the chart 90° clockwise per turn. |
+| `touchedPointIndicator` | `AxisSpotIndicator?` | `null` | Custom indicator (cross-hair lines) shown on the touched candle. Managed automatically when `handleBuiltInTouches` is `true`. |
+
+---
+
+## CandlestickSpot
+
+A single OHLC data point. Extends `FlSpot` (the `y` value is set internally to `high`).
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `x` | `double` | required | X-axis position of the candle (e.g. a timestamp or index). |
+| `open` | `double` | required | Opening price of the period. |
+| `high` | `double` | required | Highest price of the period. |
+| `low` | `double` | required | Lowest price of the period. |
+| `close` | `double` | required | Closing price of the period. |
+| `show` | `bool` | `true` | Show or hide this individual candle. |
+
+**Computed getters:**
+
+| Getter | Type | Description |
+|---|---|---|
+| `isUp` | `bool` | `true` when `close > open` (bullish candle). |
+| `midPoint` | `double` | `(open + close) / 2` — the midpoint of the candle body. |
+
+---
+
+## DefaultCandlestickPainter
+
+The built-in implementation of `FlCandlestickPainter`. Draws a wick line from `low` to `high` and a rectangular body between `open` and `close`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `candlestickStyleProvider` | `CandlestickStyleProvider` | green/red default | Callback `(CandlestickSpot spot, int index) → CandlestickStyle` that provides full style control per candle. |
+
+The default provider returns green (`#4CAF50`) for bullish candles and red (`#EF5350`) for bearish candles.
+
+### CandlestickStyle
+
+Returned by `CandlestickStyleProvider` to describe how a single candle looks.
+
+| Property | Type | Description |
+|---|---|---|
+| `lineColor` | `Color` | Colour of the wick (high-low line). |
+| `lineWidth` | `double` | Width of the wick. |
+| `bodyFillColor` | `Color` | Fill colour of the candle body rectangle. |
+| `bodyStrokeColor` | `Color` | Stroke colour drawn around the body rectangle. |
+| `bodyStrokeWidth` | `double` | Stroke width around the body rectangle. |
+| `bodyWidth` | `double` | Pixel width of the candle body rectangle. |
+| `bodyRadius` | `double` | Corner radius of the candle body rectangle. |
+
+### Custom painter
+
+To replace the painter entirely, implement `FlCandlestickPainter`:
+
+```dart
+class MyPainter extends FlCandlestickPainter {
+  @override
+  void paint(Canvas canvas, ValueInCanvasProvider xProvider,
+      ValueInCanvasProvider yProvider, CandlestickSpot spot, int spotIndex) {
+    // custom drawing logic
+  }
+
+  @override
+  Color getMainColor({required CandlestickSpot spot, required int spotIndex}) =>
+      spot.isUp ? Colors.green : Colors.red;
+
+  @override
+  FlCandlestickPainter lerp(FlCandlestickPainter a, FlCandlestickPainter b, double t) => b;
+
+  @override
+  List<Object?> get props => [];
+}
+```
+
+Pass the instance to `CandlestickChartData(candlestickPainter: MyPainter())`.
+
+---
+
+## CandlestickTouchData
+
+Configures touch and hover interaction on the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable or disable all touch behaviour. |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Called with `FlTouchEvent` and `CandlestickTouchResponse` on every pointer event. |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `MouseCursor.defer` | Callback to change the mouse cursor based on event and response. |
+| `touchTooltipData` | `CandlestickTouchTooltipData` | `CandlestickTouchTooltipData()` | Appearance of the tooltip bubble. |
+| `touchSpotThreshold` | `double` | `4` | Maximum pixel distance (horizontal) to register a touch on a candle. |
+| `handleBuiltInTouches` | `bool` | `true` | Show tooltip and cross-hair indicator automatically on touch or hover. |
+| `longPressDuration` | `Duration?` | `kLongPressTimeout` | Duration before a long-press gesture fires. |
+
+---
+
+## CandlestickTouchTooltipData
+
+Controls the appearance of the floating tooltip shown on touch.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `tooltipBorder` | `BorderSide` | `BorderSide.none` | Border around the tooltip bubble. |
+| `tooltipBorderRadius` | `BorderRadius` | `BorderRadius.circular(4)` | Corner radius of the tooltip bubble. |
+| `tooltipPadding` | `EdgeInsets` | `EdgeInsets.symmetric(horizontal: 16, vertical: 8)` | Inner padding of the tooltip. |
+| `tooltipHorizontalAlignment` | `FLHorizontalAlignment` | `center` | Horizontal alignment of the tooltip relative to the candle. |
+| `tooltipHorizontalOffset` | `double` | `0` | Additional horizontal offset of the tooltip. |
+| `maxContentWidth` | `double` | `120` | Maximum width before text wraps. |
+| `getTooltipItems` | `GetCandlestickTooltipItems` | default OHLC rows | Callback `(FlCandlestickPainter, CandlestickSpot, int) → CandlestickTooltipItem?` providing tooltip content. |
+| `getTooltipColor` | `GetCandlestickTooltipColor` | dark blueGrey | Callback `(CandlestickSpot) → Color` for the tooltip background. |
+| `fitInsideHorizontally` | `bool` | `false` | Force the tooltip to stay inside the chart horizontally. |
+| `fitInsideVertically` | `bool` | `false` | Force the tooltip to stay inside the chart vertically. |
+| `showOnTopOfTheChartBoxArea` | `bool` | `false` | Always show the tooltip above the chart box area. |
+| `rotateAngle` | `double` | `0.0` | Rotation angle of the tooltip in degrees. |
+
+---
+
+## CandlestickTooltipItem
+
+Represents the content shown inside the tooltip for a touched candle.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | required | Primary text string. |
+| `textStyle` | `TextStyle?` | `null` | Style of the primary text. |
+| `bottomMargin` | `double` | `8` | Space between the tooltip bottom and the top of the candle. |
+| `textAlign` | `TextAlign` | `TextAlign.center` | Alignment of the tooltip text. |
+| `textDirection` | `TextDirection` | `TextDirection.ltr` | Direction of the tooltip text. |
+| `children` | `List<TextSpan>?` | `null` | Additional inline spans for rich-text content. The default implementation uses these to show open, high, low, and close values as separate lines. |
+
+---
+
+## CandlestickTouchResponse
+
+Returned by `CandlestickTouchData.touchCallback` for every pointer event.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchLocation` | `Offset` | Touch position in device-pixel coordinates. |
+| `touchChartCoordinate` | `Offset` | Touch position in chart data coordinates. |
+| `touchedSpot` | `CandlestickTouchedSpot?` | Data about the touched candle, or `null` if none was hit. |
+
+---
+
+## CandlestickTouchedSpot
+
+Describes the candle that was touched.
+
+| Property | Type | Description |
+|---|---|---|
+| `spot` | `CandlestickSpot` | The `CandlestickSpot` that was touched. |
+| `spotIndex` | `int` | Index of the touched spot in `CandlestickChartData.candlestickSpots`. |

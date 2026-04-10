@@ -1,0 +1,67 @@
+---
+title: "Migrating to FL Chart 0.70"
+description: "Upgrade guide for FL Chart 0.70.0: remove const from BarChart constructors and review PieChartSectionData equality after the equatable fix."
+---
+
+Version 0.70.0 introduced scroll and zoom support for axis-based charts, along with two breaking changes that affect `BarChart` construction and `PieChartSectionData` equality comparisons. This guide covers both changes and what you need to do to update your code.
+
+<Note>
+See the [migration overview](/migration/overview) for a list of all available migration guides.
+</Note>
+
+## Breaking changes
+
+### `BarChart` is no longer `const`
+
+<Warning>
+If you declare a `BarChart` widget with the `const` keyword, your code will no longer compile after upgrading to 0.70.0. Remove the `const` keyword from any `BarChart` constructor call.
+</Warning>
+
+An `assert` was added to `BarChart` to validate that transformation settings are compatible with the `BarChartData.alignment` property. Because `assert` statements execute at runtime, the widget can no longer be declared as a compile-time constant.
+
+The Dart compiler will point directly at the affected line, so tracking down all usages is straightforward.
+
+<CodeGroup>
+```dart Before
+const BarChart(
+  BarChartData(
+    alignment: BarChartAlignment.spaceAround,
+    // ...
+  ),
+)
+```
+
+```dart After
+BarChart(
+  BarChartData(
+    alignment: BarChartAlignment.spaceAround,
+    // ...
+  ),
+)
+```
+</CodeGroup>
+
+### `PieChartSectionData` equatable fix
+
+<Warning>
+The equality behavior of `PieChartSectionData` has changed. Any code that compares `PieChartSectionData` instances directly, or compares objects that contain them, may now return different results.
+</Warning>
+
+The `Equatable` implementation in `PieChartSectionData` was incorrect and has been fixed. This is marked as a breaking change because the equality behavior is different from before, even though the fix makes it behave correctly.
+
+Review any code that:
+
+- Compares two `PieChartSectionData` instances with `==`
+- Uses `PieChartSectionData` inside a collection that relies on equality (e.g., `Set`, `Map`, or `List.contains`)
+- Passes `PieChartSectionData` to an `Equatable`-based parent class and relies on the result
+
+No code changes are required unless your logic depended on the previous (incorrect) equality behavior.
+
+## What else is new in 0.70.0
+
+Beyond the breaking changes, 0.70.0 also added:
+
+- **Scroll and zoom support** for `LineChart`, `BarChart`, and `ScatterChart` via a new `FlTransformationConfig` class
+- **Flutter 3.27.0 compatibility** upgrades
+
+Refer to the [CHANGELOG](https://github.com/imaNNeo/fl_chart/blob/main/CHANGELOG.md) for the full list of changes.

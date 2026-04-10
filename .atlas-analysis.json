@@ -1,0 +1,123 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "FL Chart",
+  "projectDescription": "A highly customizable Flutter chart library supporting Line, Bar, Pie, Scatter, Radar, and Candlestick charts with built-in animations and touch interactivity.",
+  "theme": "palm",
+  "primaryColor": "#54e4fc",
+  "lightColor": "#9f8bf5",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Chart Types",
+            "pages": [
+              "charts/line-chart",
+              "charts/bar-chart",
+              "charts/pie-chart",
+              "charts/scatter-chart",
+              "charts/radar-chart",
+              "charts/candlestick-chart"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/animations",
+              "guides/touch-interactivity",
+              "guides/transformations",
+              "guides/theming-and-styling"
+            ]
+          },
+          {
+            "group": "Migration",
+            "pages": [
+              "migration/overview",
+              "migration/v0-70",
+              "migration/v0-67",
+              "migration/v0-55"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Base Classes",
+            "pages": [
+              "api/base-chart-data",
+              "api/axis-chart-data",
+              "api/fl-touch-event",
+              "api/common-types"
+            ]
+          },
+          {
+            "group": "Chart APIs",
+            "pages": [
+              "api/line-chart-api",
+              "api/bar-chart-api",
+              "api/pie-chart-api",
+              "api/scatter-chart-api",
+              "api/radar-chart-api",
+              "api/candlestick-chart-api"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "6 chart types: Line, Bar, Pie, Scatter, Radar, and Candlestick",
+    "Built-in implicit animations with configurable duration and curve",
+    "Touch and gesture interactivity with customizable tooltips",
+    "Pinch-to-zoom and pan transformations for axis charts",
+    "Fully customizable appearance including colors, gradients, borders, and titles",
+    "Step line chart support",
+    "Error indicator support for data points",
+    "Stacked bar chart support",
+    "Flutter-native canvas-based rendering"
+  ],
+  "publicApiSurface": [
+    "LineChart",
+    "LineChartData",
+    "LineChartBarData",
+    "BarChart",
+    "BarChartData",
+    "BarChartGroupData",
+    "BarChartRodData",
+    "PieChart",
+    "PieChartData",
+    "PieChartSectionData",
+    "ScatterChart",
+    "ScatterChartData",
+    "RadarChart",
+    "RadarChartData",
+    "CandlestickChart",
+    "CandlestickChartData",
+    "CandlestickSpot",
+    "FlSpot",
+    "FlTouchEvent",
+    "FlTitlesData",
+    "FlGridData",
+    "FlBorderData",
+    "FlTransformationConfig",
+    "FlScaleAxis",
+    "LineTouchData",
+    "BarTouchData",
+    "PieTouchData",
+    "FlDotData",
+    "BetweenBarsData",
+    "BarAreaData"
+  ]
+}

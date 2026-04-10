@@ -1,0 +1,208 @@
+---
+title: "FlTouchEvent: touch and gesture events"
+description: "Reference for FlTouchEvent and all concrete event types used in FL Chart touch callbacks, including tap, pan, long-press, and pointer hover events."
+---
+
+FL Chart routes all user interactions through a unified event system based on the abstract `FlTouchEvent` class. Each chart type exposes a `touchCallback` inside its `*TouchData` configuration that receives two arguments: the `FlTouchEvent` that occurred and a chart-specific touch response containing information about which chart elements were hit. Checking the runtime type of the incoming event lets you respond selectively to taps, drags, long presses, or hover movements.
+
+## FlTouchEvent
+
+`FlTouchEvent` is the abstract base class for all touch and pointer events. You never instantiate it directly; instead you receive concrete subclasses in `touchCallback`.
+
+```dart
+typedef BaseTouchCallback<R extends BaseTouchResponse> = void Function(
+  FlTouchEvent event,
+  R? response,
+);
+```
+
+### Base properties
+
+| Member | Type | Description |
+|---|---|---|
+| `localPosition` | `Offset?` | The position of the event in local widget coordinates. Returns `null` for cancel events (`FlTapCancelEvent`, `FlPanCancelEvent`) that carry no position information. |
+| `isInterestedForInteractions` | `bool` | Returns `true` for events that should trigger visible chart interactions (e.g. showing a tooltip). Returns `false` for exit, cancel, and end events. On desktop and web, `FlTapUpEvent` also returns `true` to support hover-then-click patterns. |
+
+---
+
+## Usage in touchCallback
+
+```dart
+LineChart(
+  LineChartData(
+    lineTouchData: LineTouchData(
+      touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
+        if (event is FlTapUpEvent) {
+          // User lifted finger/mouse after a tap
+          final touchedSpot = response?.lineBarSpots?.firstOrNull;
+          print('Tapped at ${touchedSpot?.x}, ${touchedSpot?.y}');
+        }
+
+        if (event is FlPointerHoverEvent) {
+          // Mouse hovering on desktop/web
+        }
+
+        if (event is FlPanUpdateEvent) {
+          // Finger/pointer dragging across the chart
+          print('Dragging at ${event.localPosition}');
+        }
+
+        if (!event.isInterestedForInteractions) {
+          // Hide tooltip or clear selection
+        }
+      },
+    ),
+  ),
+)
+```
+
+---
+
+## Tap events
+
+### FlTapDownEvent
+
+Fired when a pointer first contacts the screen and _might_ produce a tap. Corresponds to Flutter's `GestureTapDownCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `TapDownDetails` | Flutter tap-down details including `localPosition` and `globalPosition`. |
+| `localPosition` | `Offset` | The local position of the initial contact point. |
+
+### FlTapUpEvent
+
+Fired when the pointer lifts and the gesture is confirmed as a tap. Corresponds to `GestureTapUpCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `TapUpDetails` | Flutter tap-up details including `localPosition`. |
+| `localPosition` | `Offset` | The local position when the pointer lifted. |
+
+### FlTapCancelEvent
+
+Fired when a `FlTapDownEvent` will not result in a tap (e.g. the pointer moved too far before lifting). Corresponds to `GestureTapCancelCallback`.
+
+`localPosition` is `null` for this event — no position data is available.
+
+---
+
+## Pan events
+
+### FlPanStartEvent
+
+Fired when a pointer has contacted the screen and begun to move. Corresponds to `GestureDragStartCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `DragStartDetails` | Flutter drag-start details including the initial `localPosition`. |
+| `localPosition` | `Offset` | Position of the pointer when the pan started. |
+
+### FlPanUpdateEvent
+
+Fired repeatedly as the pointer moves while in contact with the screen. Corresponds to `GestureDragUpdateCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `DragUpdateDetails` | Flutter drag-update details including `localPosition` and `delta`. |
+| `localPosition` | `Offset` | Current pointer position during the drag. |
+
+### FlPanEndEvent
+
+Fired when the pointer lifts after a pan gesture. Corresponds to `GestureDragEndCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `DragEndDetails` | Flutter drag-end details including the `velocity` of the pointer at lift-off. |
+
+`localPosition` is `null` — end events carry velocity, not a final position.
+
+### FlPanCancelEvent
+
+Fired when a `FlPanStartEvent` does not complete normally. Corresponds to `GestureDragCancelCallback`.
+
+`localPosition` is `null` for this event.
+
+---
+
+## Long-press events
+
+### FlLongPressStart
+
+Fired when a pointer has remained stationary on the screen long enough to trigger a long-press. Corresponds to `GestureLongPressStartCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `LongPressStartDetails` | Long-press start details including `localPosition`. |
+| `localPosition` | `Offset` | Position where the long press was detected. |
+
+### FlLongPressMoveUpdate
+
+Fired as the pointer moves after a long press is recognised. Reports the new position and offset from the original contact point. Corresponds to `GestureLongPressMoveUpdateCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `LongPressMoveUpdateDetails` | Details including `localPosition` and `localOffsetFromOrigin`. |
+| `localPosition` | `Offset` | Current position of the pointer. |
+
+### FlLongPressEnd
+
+Fired when the pointer lifts after a long-press gesture. Corresponds to `GestureLongPressEndCallback`.
+
+| Property | Type | Description |
+|---|---|---|
+| `details` | `LongPressEndDetails` | Details including the final `localPosition` and `velocity`. |
+| `localPosition` | `Offset` | Position where the pointer lifted. |
+
+---
+
+## Pointer events (desktop and web)
+
+These events fire in response to mouse cursor movement and are particularly useful for building hover interactions on desktop and web targets.
+
+### FlPointerEnterEvent
+
+Fired when the mouse cursor enters the chart widget's hit area. Corresponds to `PointerEnterEventListener`.
+
+| Property | Type | Description |
+|---|---|---|
+| `event` | `PointerEnterEvent` | The underlying Flutter pointer enter event. |
+| `localPosition` | `Offset` | Position in local widget coordinates when the pointer entered. |
+
+### FlPointerHoverEvent
+
+Fired continuously as the mouse cursor moves within the chart without contacting the screen. Corresponds to `PointerHoverEventListener`.
+
+| Property | Type | Description |
+|---|---|---|
+| `event` | `PointerHoverEvent` | The underlying Flutter pointer hover event. |
+| `localPosition` | `Offset` | Current mouse position in local widget coordinates. |
+
+### FlPointerExitEvent
+
+Fired when the mouse cursor leaves the chart widget's hit area. Corresponds to `PointerExitEventListener`.
+
+| Property | Type | Description |
+|---|---|---|
+| `event` | `PointerExitEvent` | The underlying Flutter pointer exit event. |
+| `localPosition` | `Offset` | Position in local widget coordinates when the pointer exited. |
+
+---
+
+## Event reference summary
+
+| Event class | Trigger | Has localPosition |
+|---|---|---|
+| `FlTapDownEvent` | Pointer contacts screen for potential tap | Yes |
+| `FlTapUpEvent` | Pointer lifts after tap | Yes |
+| `FlTapCancelEvent` | Tap cancelled | No |
+| `FlPanDownEvent` | Pointer contacts screen and might begin to move | Yes |
+| `FlPanStartEvent` | Pan gesture begins | Yes |
+| `FlPanUpdateEvent` | Pointer moves during pan | Yes |
+| `FlPanEndEvent` | Pan gesture ends | No |
+| `FlPanCancelEvent` | Pan cancelled | No |
+| `FlLongPressStart` | Long press detected | Yes |
+| `FlLongPressMoveUpdate` | Pointer moves during long press | Yes |
+| `FlLongPressEnd` | Long press pointer lifts | Yes |
+| `FlPointerEnterEvent` | Mouse enters chart (desktop/web) | Yes |
+| `FlPointerHoverEvent` | Mouse moves within chart (desktop/web) | Yes |
+| `FlPointerExitEvent` | Mouse exits chart (desktop/web) | Yes |

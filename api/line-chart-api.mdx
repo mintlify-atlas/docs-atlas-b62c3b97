@@ -1,0 +1,282 @@
+---
+title: "Line Chart API Reference for FL Chart"
+description: "Complete API reference for FL Chart's LineChart widget — every class, property, and touch callback for building line charts in Flutter."
+---
+
+The `LineChart` widget renders one or more continuous lines through a set of `FlSpot` data points. It supports implicit animations, curved lines, filled areas above and below each bar, customisable dot indicators, step-line mode, touch tooltips, and range annotations. All visual behaviour is controlled through a single `LineChartData` object passed to the widget.
+
+For a guided introduction and live examples, see the [Line Chart](/charts/line-chart) page.
+
+---
+
+## Quick-start example
+
+```dart
+LineChart(
+  LineChartData(
+    lineBarsData: [
+      LineChartBarData(
+        spots: const [
+          FlSpot(0, 1),
+          FlSpot(1, 3),
+          FlSpot(2, 2),
+          FlSpot(3, 5),
+        ],
+        isCurved: true,
+        color: Colors.blue,
+        barWidth: 3,
+        belowBarData: BarAreaData(show: true),
+      ),
+    ],
+  ),
+  duration: const Duration(milliseconds: 250),
+  curve: Curves.easeInOut,
+)
+```
+
+---
+
+## LineChart widget
+
+The top-level widget. Extends `ImplicitlyAnimatedWidget`, so any change to `data` triggers a smooth animated transition.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `data` | `LineChartData` | required | All chart configuration. |
+| `duration` | `Duration` | `Duration(milliseconds: 150)` | Animation duration when data changes. |
+| `curve` | `Curve` | `Curves.linear` | Animation curve when data changes. |
+
+---
+
+## LineChartData
+
+Holds all rendering and interaction data for a `LineChart`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `lineBarsData` | `List<LineChartBarData>` | `[]` | The lines drawn on the chart. Multiple bars stack and can overlap. |
+| `betweenBarsData` | `List<BetweenBarsData>` | `[]` | Filled areas drawn between two bar lines. |
+| `titlesData` | `FlTitlesData` | `FlTitlesData()` | Axis title configuration for all four sides. |
+| `extraLinesData` | `ExtraLinesData` | `ExtraLinesData()` | Extra horizontal or vertical reference lines. |
+| `lineTouchData` | `LineTouchData` | `LineTouchData()` | Touch / hover interaction configuration. |
+| `rangeAnnotations` | `RangeAnnotations` | `RangeAnnotations()` | Highlighted background ranges on the axes. |
+| `showingTooltipIndicators` | `List<ShowingTooltipIndicators>` | `[]` | Manually show tooltip indicators without a touch event. Requires disabling built-in touches. |
+| `gridData` | `FlGridData` | `FlGridData()` | Background grid line configuration. |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Border drawn around the chart. |
+| `minX` | `double?` | inferred | Minimum x-axis value. Providing it explicitly is more performant. |
+| `maxX` | `double?` | inferred | Maximum x-axis value. |
+| `baselineX` | `double` | `0` | Baseline of the x-axis. |
+| `minY` | `double?` | inferred | Minimum y-axis value. |
+| `maxY` | `double?` | inferred | Maximum y-axis value. |
+| `baselineY` | `double` | `0` | Baseline of the y-axis. |
+| `clipData` | `FlClipData` | `FlClipData.none()` | Clip drawing to the chart bounding box. |
+| `backgroundColor` | `Color?` | `null` | Solid colour drawn behind everything. |
+| `rotationQuarterTurns` | `int` | `0` | Rotate the chart 90° clockwise per turn, like `RotatedBox`. |
+
+---
+
+## LineChartBarData
+
+Defines a single line on the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Show or hide this bar line. |
+| `spots` | `List<FlSpot>` | `[]` | Data points the line passes through. Insert `FlSpot.nullSpot` to create a gap between segments. |
+| `color` | `Color?` | `Colors.cyan` | Solid colour of the line. Mutually exclusive with `gradient`. |
+| `gradient` | `Gradient?` | `null` | Gradient applied to the line. Mutually exclusive with `color`. |
+| `gradientArea` | `LineChartGradientArea` | `rectAroundTheLine` | Whether the gradient covers the rect around the line or the whole chart. |
+| `barWidth` | `double` | `2.0` | Stroke width of the line. |
+| `isCurved` | `bool` | `false` | Draw the line with curved (Bézier) corners at each spot. |
+| `curveSmoothness` | `double` | `0.35` | Smoothness radius of the curves (only when `isCurved` is `true`). |
+| `preventCurveOverShooting` | `bool` | `false` | Prevent overshooting artefacts on large value changes between spots. |
+| `preventCurveOvershootingThreshold` | `double` | `10.0` | Threshold for the overshoot-prevention algorithm. |
+| `isStrokeCapRound` | `bool` | `false` | Round the start and end caps of the line. |
+| `isStrokeJoinRound` | `bool` | `false` | Round the joins between line segments. |
+| `belowBarData` | `BarAreaData` | `BarAreaData()` | Filled area below the line. |
+| `aboveBarData` | `BarAreaData` | `BarAreaData()` | Filled area above the line. |
+| `dotData` | `FlDotData` | `FlDotData()` | Dots drawn at each data point. |
+| `showingIndicators` | `List<int>` | `[]` | Indexes of spots that show touch indicators regardless of interaction. |
+| `dashArray` | `List<int>?` | `null` | Dash pattern as alternating dash and gap lengths, e.g. `[5, 10]`. |
+| `shadow` | `Shadow` | `Shadow(color: transparent)` | Drop shadow behind the line. |
+| `isStepLineChart` | `bool` | `false` | Draw the line in step-chart style using `lineChartStepData`. |
+| `lineChartStepData` | `LineChartStepData` | `LineChartStepData()` | Step-line direction settings. Only used when `isStepLineChart` is `true`. |
+| `errorIndicatorData` | `FlErrorIndicatorData` | `FlErrorIndicatorData()` | Error-bar indicator configuration (requires `xError` or `yError` on `FlSpot`). |
+
+---
+
+## LineChartStepData
+
+Controls the visual direction of each step in a step-line chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `stepDirection` | `double` | `0.5` (`stepDirectionMiddle`) | Direction of each step. `0.0` = forward (horizontal then vertical), `0.5` = middle, `1.0` = backward (vertical then horizontal). |
+
+Static constants: `LineChartStepData.stepDirectionForward` (`0.0`), `LineChartStepData.stepDirectionMiddle` (`0.5`), `LineChartStepData.stepDirectionBackward` (`1.0`).
+
+---
+
+## BetweenBarsData
+
+Fills the area between two bar lines defined by their indexes in `lineBarsData`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `fromIndex` | `int` | required | Zero-based index of the first `LineChartBarData`. |
+| `toIndex` | `int` | required | Zero-based index of the second `LineChartBarData`. |
+| `color` | `Color?` | `Colors.blueGrey` (semi-transparent) | Fill colour. Mutually exclusive with `gradient`. |
+| `gradient` | `Gradient?` | `null` | Fill gradient. Mutually exclusive with `color`. |
+
+---
+
+## BarAreaData
+
+Configures the filled region above or below a line.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `false` | Show or hide this area. |
+| `color` | `Color?` | `Colors.blueGrey` (50% opacity) | Fill colour. Mutually exclusive with `gradient`. |
+| `gradient` | `Gradient?` | `null` | Fill gradient. Mutually exclusive with `color`. |
+| `spotsLine` | `BarAreaSpotsLine` | `BarAreaSpotsLine()` | Vertical lines dropped from each spot to the edge of the area. |
+| `cutOffY` | `double` | `0` | Clips the area at this y value. Only active when `applyCutOffY` is `true`. |
+| `applyCutOffY` | `bool` | `false` | Enables the `cutOffY` clip. |
+
+---
+
+## BarAreaSpotsLine
+
+Draws vertical lines from each spot to the top or bottom boundary of a `BarAreaData`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `false` | Show or hide all spot lines. |
+| `flLineStyle` | `FlLine` | `FlLine()` | Visual style of the lines. |
+| `checkToShowSpotLine` | `CheckToShowSpotLine` | shows all | Callback `(FlSpot) → bool` to decide per-spot visibility. |
+| `applyCutOffY` | `bool` | `true` | Inherit `cutOffY` clipping from the parent `BarAreaData`. |
+
+---
+
+## FlDotData
+
+Controls the dots drawn at each data point along the line.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Show or hide all dots. |
+| `checkToShowDot` | `CheckToShowDot` | shows all | Callback `(FlSpot, LineChartBarData) → bool` to decide per-spot visibility. |
+| `getDotPainter` | `GetDotPainterCallback` | default circle | Callback `(FlSpot, double, LineChartBarData, int) → FlDotPainter` to customise the dot shape. |
+
+---
+
+## LineTouchData
+
+Configures touch and hover interaction on the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable or disable all touch behaviour. |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `MouseCursor.defer` | Callback to change the mouse cursor based on touch event and response. |
+| `touchTooltipData` | `LineTouchTooltipData` | `LineTouchTooltipData()` | Appearance of the tooltip bubble. |
+| `getTouchedSpotIndicator` | `GetTouchedSpotIndicator` | default indicators | Callback returning `List<TouchedSpotIndicatorData?>` for each touched bar. |
+| `touchSpotThreshold` | `double` | `10` | Maximum pixel distance to register a touch on a spot. |
+| `distanceCalculator` | `CalculateTouchDistance` | x-axis distance | Callback `(Offset touch, Offset spot) → double` for custom distance logic. |
+| `handleBuiltInTouches` | `bool` | `true` | Show tooltip and indicator automatically on touch. |
+| `getTouchLineStart` | `GetTouchLineY` | bottom of chart | Callback controlling where the vertical touch indicator line starts. |
+| `getTouchLineEnd` | `GetTouchLineY` | touched spot y | Callback controlling where the vertical touch indicator line ends. |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Called with `FlTouchEvent` and `LineTouchResponse` on every pointer event. |
+| `longPressDuration` | `Duration?` | `kLongPressTimeout` | Duration before a long-press gesture fires. |
+
+---
+
+## LineTouchTooltipData
+
+Controls the appearance of the floating tooltip shown on touch.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `tooltipBorder` | `BorderSide` | `BorderSide.none` | Border around the tooltip bubble. |
+| `tooltipBorderRadius` | `BorderRadius` | `BorderRadius.circular(4)` | Corner radius of the tooltip bubble. |
+| `tooltipPadding` | `EdgeInsets` | `EdgeInsets.symmetric(horizontal: 16, vertical: 8)` | Inner padding of the tooltip. |
+| `tooltipMargin` | `double` | `16` | Margin between the tooltip and the touched spot. |
+| `tooltipHorizontalAlignment` | `FLHorizontalAlignment` | `center` | Horizontal alignment relative to the touched spot. |
+| `tooltipHorizontalOffset` | `double` | `0` | Additional horizontal offset of the tooltip. |
+| `maxContentWidth` | `double` | `120` | Maximum width before text wraps to the next line. |
+| `getTooltipItems` | `GetLineTooltipItems` | default | Callback `(List<LineBarSpot>) → List<LineTooltipItem?>` providing tooltip rows. |
+| `getTooltipColor` | `GetLineTooltipColor` | blueGrey darkened | Callback `(LineBarSpot) → Color` for the tooltip background. |
+| `fitInsideHorizontally` | `bool` | `false` | Force the tooltip to stay inside the chart horizontally. |
+| `fitInsideVertically` | `bool` | `false` | Force the tooltip to stay inside the chart vertically. |
+| `showOnTopOfTheChartBoxArea` | `bool` | `false` | Always show the tooltip above the chart box. |
+| `rotateAngle` | `double` | `0.0` | Rotation angle of the tooltip in degrees. |
+
+---
+
+## LineTooltipItem
+
+Represents a single row of text inside the tooltip.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | required | Text content of the row. |
+| `textStyle` | `TextStyle` | required | Style applied to the text. |
+| `textAlign` | `TextAlign` | `TextAlign.center` | Alignment of the text. |
+| `textDirection` | `TextDirection` | `TextDirection.ltr` | Text direction. |
+| `children` | `List<TextSpan>?` | `null` | Additional inline spans for rich-text rows. |
+
+---
+
+## TouchedSpotIndicatorData
+
+Defines the appearance of the indicator shown on a touched spot.
+
+| Property | Type | Description |
+|---|---|---|
+| `indicatorBelowLine` | `FlLine` | Style of the vertical line drawn below the touched spot. |
+| `touchedSpotDotData` | `FlDotData` | Style of the enlarged dot drawn on the touched spot. |
+
+---
+
+## LineBarSpot
+
+A reference to a specific spot within a specific bar, used in tooltip callbacks.
+
+| Property | Type | Description |
+|---|---|---|
+| `bar` | `LineChartBarData` | The bar that owns this spot. |
+| `barIndex` | `int` | Index of `bar` in `LineChartData.lineBarsData`. |
+| `spotIndex` | `int` | Index of the spot in `bar.spots`. |
+| `x` | `double` | X coordinate of the spot (inherited from `FlSpot`). |
+| `y` | `double` | Y coordinate of the spot (inherited from `FlSpot`). |
+
+---
+
+## TouchLineBarSpot
+
+Extends `LineBarSpot` with distance information from the touch event.
+
+| Property | Type | Description |
+|---|---|---|
+| `distance` | `double` | Pixel distance from the touch location to this spot. |
+
+---
+
+## LineTouchResponse
+
+Returned by `LineTouchData.touchCallback` for every pointer event.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchLocation` | `Offset` | Touch position in device-pixel coordinates. |
+| `touchChartCoordinate` | `Offset` | Touch position in chart data coordinates. |
+| `lineBarSpots` | `List<TouchLineBarSpot>?` | Spots near the touch event, sorted by distance. |
+
+---
+
+## ShowingTooltipIndicators
+
+Used to show tooltips programmatically without touch interaction.
+
+| Property | Type | Description |
+|---|---|---|
+| `showingSpots` | `List<LineBarSpot>` | The spots on which tooltips should appear. |

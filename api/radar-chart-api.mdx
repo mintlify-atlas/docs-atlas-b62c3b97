@@ -1,0 +1,146 @@
+---
+title: "Radar Chart API Reference for FL Chart Flutter"
+description: "Full API reference for FL Chart's RadarChart widget — data sets, entries, ticks, grid borders, title callbacks, and touch handling."
+---
+
+The `RadarChart` widget renders one or more overlapping datasets on a web-shaped (spider) or circular grid. Each dataset is a closed polygon whose vertices are determined by `RadarEntry` values. The chart supports configurable tick counts, custom axis titles, fill gradients, and per-entry touch detection.
+
+For a guided introduction and live examples, see the [Radar Chart](/charts/radar-chart) page.
+
+---
+
+## Quick-start example
+
+```dart
+RadarChart(
+  RadarChartData(
+    dataSets: [
+      RadarDataSet(
+        dataEntries: const [
+          RadarEntry(value: 8),
+          RadarEntry(value: 5),
+          RadarEntry(value: 9),
+          RadarEntry(value: 6),
+        ],
+        fillColor: Colors.blue.withOpacity(0.3),
+        borderColor: Colors.blue,
+      ),
+    ],
+    getTitle: (index, angle) => RadarChartTitle(text: ['Speed', 'Power', 'Stamina', 'Agility'][index]),
+    tickCount: 4,
+  ),
+  duration: const Duration(milliseconds: 150),
+  curve: Curves.linear,
+)
+```
+
+---
+
+## RadarChart widget
+
+The top-level widget. Extends `ImplicitlyAnimatedWidget`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `data` | `RadarChartData` | required | All chart configuration. |
+| `duration` | `Duration` | `Duration(milliseconds: 150)` | Animation duration when data changes. |
+| `curve` | `Curve` | `Curves.linear` | Animation curve when data changes. |
+
+---
+
+## RadarChartData
+
+Holds all rendering and interaction data for a `RadarChart`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `dataSets` | `List<RadarDataSet>` | required | The datasets to render. All datasets must have the same number of `dataEntries`. |
+| `radarBackgroundColor` | `Color` | `Colors.transparent` | Fill colour of the radar polygon or circle background. |
+| `radarShape` | `RadarShape` | `RadarShape.circle` | Shape of the radar grid: `circle` or `polygon`. |
+| `radarBorderData` | `BorderSide` | `BorderSide(width: 2)` | Style of the outermost radar border. |
+| `getTitle` | `GetTitleByIndexFunction?` | `null` | Callback `(int index, double angle) → RadarChartTitle` that provides axis titles. The default angle makes each title tangent to the radar. |
+| `titleTextStyle` | `TextStyle?` | `TextStyle(color: black, fontSize: 12)` | Style applied to all axis titles. |
+| `titlePositionPercentageOffset` | `double` | `0.2` | How far titles appear from the chart edge. `0` = inside, `1` = fully outside. |
+| `tickCount` | `int` | `1` | Number of concentric tick rings drawn on the chart. Minimum value is `1`. |
+| `ticksTextStyle` | `TextStyle?` | `TextStyle(fontSize: 10, color: black)` | Style applied to tick value labels. |
+| `tickBorderData` | `BorderSide` | `BorderSide(width: 2)` | Style of each tick ring border. |
+| `gridBorderData` | `BorderSide` | `BorderSide(width: 2)` | Style of the radial grid lines connecting centre to each axis. |
+| `radarTouchData` | `RadarTouchData` | `RadarTouchData()` | Touch and hover interaction configuration. |
+| `isMinValueAtCenter` | `bool` | `false` | When `true`, the minimum data value maps to the centre of the chart instead of the outer edge. |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Border drawn around the chart widget container. |
+
+---
+
+## RadarDataSet
+
+One set of data points forming a closed polygon on the radar.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `dataEntries` | `List<RadarEntry>` | `[]` | Data values for this dataset. Count must match all other datasets. |
+| `fillColor` | `Color` | `Colors.black12` | Fill colour of the polygon interior. |
+| `fillGradient` | `Gradient?` | `null` | Fill gradient of the polygon interior. Overrides `fillColor` when set. |
+| `borderColor` | `Color` | `Colors.blueAccent` | Stroke colour of the polygon outline. |
+| `borderWidth` | `double` | `2.0` | Stroke width of the polygon outline. |
+| `entryRadius` | `double` | `5.0` | Radius of the dot drawn at each vertex. |
+
+---
+
+## RadarEntry
+
+A single data value plotted as one vertex of a `RadarDataSet` polygon.
+
+| Property | Type | Description |
+|---|---|---|
+| `value` | `double` | The numeric value at this axis position. |
+
+---
+
+## RadarChartTitle
+
+Return value of `RadarChartData.getTitle`, describing how to render one axis title.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | required | Title text. |
+| `children` | `List<InlineSpan>?` | `null` | Additional inline spans for rich-text titles. |
+| `angle` | `double` | `0` | Rotation of the title in degrees. |
+| `positionPercentageOffset` | `double?` | `null` | Per-title override for `RadarChartData.titlePositionPercentageOffset`. |
+
+---
+
+## RadarTouchData
+
+Configures touch and hover interaction on the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable or disable all touch behaviour. |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `MouseCursor.defer` | Callback to change the mouse cursor based on event and response. |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Called with `FlTouchEvent` and `RadarTouchResponse` on every pointer event. |
+| `touchSpotThreshold` | `double` | `10` | Maximum pixel distance to register a touch on a data entry vertex. |
+| `longPressDuration` | `Duration?` | `kLongPressTimeout` | Duration before a long-press gesture fires. |
+
+---
+
+## RadarTouchResponse
+
+Returned by `RadarTouchData.touchCallback` for every pointer event.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchLocation` | `Offset` | Touch position in device-pixel coordinates. |
+| `touchedSpot` | `RadarTouchedSpot?` | Data about the touched entry, or `null` if none was hit. |
+
+---
+
+## RadarTouchedSpot
+
+Describes the dataset entry that was touched.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchedDataSet` | `RadarDataSet?` | The `RadarDataSet` that was touched. |
+| `touchedDataSetIndex` | `int?` | Index of the touched dataset in `RadarChartData.dataSets`. |
+| `touchedRadarEntry` | `RadarEntry?` | The specific `RadarEntry` vertex that was touched. |
+| `touchedRadarEntryIndex` | `int?` | Index of the touched entry in `RadarDataSet.dataEntries`. |

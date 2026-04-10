@@ -1,0 +1,243 @@
+---
+title: "Common FL Chart types and data classes"
+description: "Reference for shared FL Chart data classes: FlSpot, FlLine, FlLabel, FlDotData, FlClipData, FlErrorRange, and related painter types used across chart types."
+---
+
+Several data classes in FL Chart are not tied to a specific chart type and appear across line, bar, scatter, and other charts. Understanding these common building blocks makes it easier to work with the library's APIs consistently. The types documented here are imported directly from `package:fl_chart/fl_chart.dart`.
+
+## FlSpot
+
+Represents a single data point in cartesian (axis-based) space. The coordinate origin is at the bottom-left of the chart area: x increases rightward, y increases upward.
+
+```dart
+const FlSpot(1.0, 2.5)
+
+// With error ranges
+FlSpot(
+  3.0,
+  7.5,
+  xError: FlErrorRange(lowerBy: 0.5, upperBy: 0.5),
+  yError: FlErrorRange(lowerBy: 1.0, upperBy: 2.0),
+)
+```
+
+| Property | Type | Description |
+|---|---|---|
+| `x` | `double` | Horizontal position in chart coordinate units. `0` is the leftmost point. |
+| `y` | `double` | Vertical position in chart coordinate units. `0` is the bottommost point. |
+| `xError` | `FlErrorRange?` | Optional horizontal error range drawn as error bars around the spot. |
+| `yError` | `FlErrorRange?` | Optional vertical error range drawn as error bars around the spot. |
+
+### Constant helpers
+
+| Constant | Value | Description |
+|---|---|---|
+| `FlSpot.nullSpot` | `FlSpot(double.nan, double.nan)` | Sentinel value used to create a gap (break) in a line chart series. |
+| `FlSpot.zero` | `FlSpot(0, 0)` | A spot at the chart origin. |
+
+Use `spot.isNull()` / `spot.isNotNull()` to check for null spots without direct NaN comparisons.
+
+---
+
+## FlErrorRange
+
+Defines the upper and lower bounds of an error bar relative to a data point. Both values are non-negative offsets from the spot's axis value — `lowerBy` is subtracted and `upperBy` is added.
+
+```dart
+// Asymmetric error range
+FlErrorRange(lowerBy: 1.0, upperBy: 2.5)
+
+// Symmetric ± error
+FlErrorRange.symmetric(1.0)
+```
+
+| Property | Type | Description |
+|---|---|---|
+| `lowerBy` | `double` | Distance below the data point value. Must be ≥ 0. |
+| `upperBy` | `double` | Distance above the data point value. Must be ≥ 0. |
+
+`FlErrorRange.symmetric(double value)` sets both `lowerBy` and `upperBy` to the same value.
+
+Error ranges are rendered using `FlErrorIndicatorData`, which accepts a `painter` callback returning a `FlSpotErrorRangePainter`. The default painter is `FlSimpleErrorPainter`.
+
+---
+
+## FlLine
+
+Describes the visual style of a line segment: color or gradient, stroke width, and an optional dash pattern. Used by `FlGridData`, `ExtraLinesData`, and touch indicator lines.
+
+```dart
+// Solid colored line
+const FlLine(color: Colors.blue, strokeWidth: 2)
+
+// Dashed line
+FlLine(
+  color: Colors.grey,
+  strokeWidth: 1,
+  dashArray: [8, 4],
+)
+
+// Gradient line
+FlLine(
+  gradient: LinearGradient(colors: [Colors.red, Colors.orange]),
+  strokeWidth: 3,
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `color` | `Color?` | `Colors.black` | Solid fill color. Provide either `color` or `gradient`; when both are omitted `Colors.black` is used. |
+| `gradient` | `Gradient?` | `null` | Gradient applied along the line direction. Takes priority over `color` when provided. |
+| `strokeWidth` | `double` | `2` | Thickness of the line in logical pixels. |
+| `dashArray` | `List<int>?` | `null` | A circular array of dash and gap lengths in pixels. For example `[5, 10]` produces 5px dashes with 10px gaps. `[5, 10, 5]` produces 5px dash, 10px gap, 5px dash, 5px gap, 10px dash, and so on. |
+
+---
+
+## FlLabel
+
+A reusable text label configuration used for annotations on lines, segments, and chart elements.
+
+```dart
+FlLabel(
+  show: true,
+  text: 'Target',
+  style: TextStyle(fontSize: 12, color: Colors.red),
+  angle: -45,
+  textDirection: TextDirection.ltr,
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Whether the label is rendered. |
+| `text` | `String` | `''` | The label text content. |
+| `style` | `TextStyle?` | `null` | Text style applied to `text`. When `null` or when `inherit` is `true`, the style merges with the ambient `DefaultTextStyle`. |
+| `angle` | `double` | `0` | Rotation of the label in degrees. Positive values rotate clockwise. |
+| `textDirection` | `TextDirection` | `TextDirection.ltr` | Text direction for the label content. |
+
+---
+
+## FlDotData
+
+Controls whether and how dots are drawn at data points on a `LineChart`. The `getDotPainter` callback gives per-spot control over dot appearance.
+
+```dart
+FlDotData(
+  show: true,
+  checkToShowDot: (spot, barData) => spot.y > 3.0,
+  getDotPainter: (spot, percent, barData, index) => FlDotCirclePainter(
+    radius: 6,
+    color: Colors.white,
+    strokeColor: Colors.blue,
+    strokeWidth: 2,
+  ),
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Master toggle for all dots. When `false`, no dots are rendered. |
+| `checkToShowDot` | `(FlSpot, LineChartBarData) → bool` | shows all | Per-spot visibility predicate. Return `false` to hide the dot for a specific spot. |
+| `getDotPainter` | `(FlSpot, double, LineChartBarData, int) → FlDotPainter` | `FlDotCirclePainter` | Callback that returns a painter for each spot. The `double` argument is the percentage position (0–1) along the bar. |
+
+### FlDotPainter
+
+`FlDotPainter` is the abstract class for all dot rendering strategies. FL Chart ships three built-in implementations:
+
+<Expandable title="FlDotCirclePainter">
+
+Draws a filled circle with an optional stroke ring.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `color` | `Color` | `Colors.green` | Fill color of the circle. |
+| `radius` | `double` | `4.0` | Radius of the circle in logical pixels. |
+| `strokeColor` | `Color` | `Color.fromRGBO(76, 175, 80, 1)` | Color of the stroke ring drawn outside the circle. |
+| `strokeWidth` | `double` | `0.0` | Width of the stroke ring. Set to `0` to disable. |
+
+</Expandable>
+
+<Expandable title="FlDotSquarePainter">
+
+Draws a filled square with an optional stroke border.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `color` | `Color` | `Colors.green` | Fill color of the square. |
+| `size` | `double` | `4.0` | Side length of the square in logical pixels. |
+| `strokeColor` | `Color` | `Color.fromRGBO(76, 175, 80, 1)` | Color of the stroke border. |
+| `strokeWidth` | `double` | `1.0` | Width of the stroke border. Set to `0` to disable. |
+
+</Expandable>
+
+<Expandable title="FlDotCrossPainter">
+
+Draws an X-mark (cross) shape at the spot position.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `color` | `Color` | `Colors.green` | Color of the cross strokes. |
+| `size` | `double` | `8.0` | Width and height of the bounding box for the cross. |
+| `width` | `double` | `2.0` | Stroke thickness of the cross arms. |
+
+</Expandable>
+
+---
+
+## FlClipData
+
+Controls which sides of the chart area clip the rendered content. Clipping prevents chart data (dots, lines, bars) from drawing outside the defined axis bounds.
+
+```dart
+// Clip all four sides
+const FlClipData.all()
+
+// Clip only left and right edges (useful for horizontal scrolling)
+const FlClipData.horizontal()
+
+// Clip only top and bottom edges
+const FlClipData.vertical()
+
+// Custom per-side control
+const FlClipData(top: true, bottom: true, left: false, right: false)
+
+// No clipping (default on AxisChartData)
+const FlClipData.none()
+```
+
+| Property | Type | Description |
+|---|---|---|
+| `top` | `bool` | Clips content that extends above the top axis bound. |
+| `bottom` | `bool` | Clips content that extends below the bottom axis bound. |
+| `left` | `bool` | Clips content that extends left of the minimum x value. |
+| `right` | `bool` | Clips content that extends right of the maximum x value. |
+
+`FlClipData.any` — a computed getter that returns `true` if any side is set to clip.
+
+### Factory constructors
+
+| Constructor | Clipped sides |
+|---|---|
+| `FlClipData.all()` | top, bottom, left, right |
+| `FlClipData.horizontal()` | left, right |
+| `FlClipData.vertical()` | top, bottom |
+| `FlClipData.none()` | none |
+
+---
+
+## FLHorizontalAlignment
+
+An enum controlling horizontal alignment of chart elements relative to a reference point.
+
+| Value | Description |
+|---|---|
+| `FLHorizontalAlignment.center` | Element is centered horizontally on the reference point. |
+| `FLHorizontalAlignment.left` | Element is placed to the left of the reference point. |
+| `FLHorizontalAlignment.right` | Element is placed to the right of the reference point. |
+
+---
+
+## Related pages
+
+- [BaseChartData](/api/base-chart-data) — `FlBorderData`, `FlTitlesData`, and `SideTitles`
+- [AxisChartData](/api/axis-chart-data) — grid lines, extra lines, range annotations, and transformation config

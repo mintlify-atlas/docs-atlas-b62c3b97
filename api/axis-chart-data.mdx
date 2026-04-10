@@ -1,0 +1,233 @@
+---
+title: "AxisChartData: axis-based chart reference"
+description: "Reference for AxisChartData, FlGridData, ExtraLinesData, and FlTransformationConfig — shared foundation for FL Chart's axis-based chart types."
+---
+
+`AxisChartData` extends `BaseChartData` and serves as the shared foundation for every chart type that has X and Y axes: `LineChartData`, `BarChartData`, `ScatterChartData`, and `RadarChartData`. It introduces axis bounds, a background grid, clip behaviour, range annotations, extra reference lines, and optional pinch-to-zoom transformation support.
+
+## AxisChartData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `minX` | `double` | required | The minimum value on the horizontal axis. |
+| `maxX` | `double` | required | The maximum value on the horizontal axis. |
+| `minY` | `double` | required | The minimum value on the vertical axis. |
+| `maxY` | `double` | required | The maximum value on the vertical axis. |
+| `baselineX` | `double` | `0` | The x value used as the horizontal baseline (affects bar chart origins). |
+| `baselineY` | `double` | `0` | The y value used as the vertical baseline. |
+| `gridData` | `FlGridData` | `const FlGridData()` | Controls the background grid lines. |
+| `titlesData` | `FlTitlesData` | required | Configures axis tick labels on all four sides. See [BaseChartData](/api/base-chart-data). |
+| `rangeAnnotations` | `RangeAnnotations` | `const RangeAnnotations()` | Shaded rectangular regions drawn behind chart content. |
+| `extraLinesData` | `ExtraLinesData` | `const ExtraLinesData()` | Additional horizontal and vertical reference lines. |
+| `clipData` | `FlClipData` | `const FlClipData.none()` | Controls clipping of chart content at the border edges. |
+| `backgroundColor` | `Color` | `Colors.transparent` | A solid background color drawn behind all chart elements. |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Inherited from `BaseChartData`. Controls the outer chart border. |
+| `rotationQuarterTurns` | `int` | `0` | Rotates the entire chart 90° clockwise per turn. Use `1` for a horizontal bar chart orientation. |
+
+---
+
+## FlGridData
+
+Controls the background grid lines drawn behind the chart content.
+
+```dart
+FlGridData(
+  show: true,
+  drawHorizontalLine: true,
+  horizontalInterval: 1,
+  getDrawingHorizontalLine: (value) => FlLine(
+    color: Colors.grey.withOpacity(0.3),
+    strokeWidth: 1,
+  ),
+  drawVerticalLine: false,
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `true` | Master toggle for all grid lines. |
+| `drawHorizontalLine` | `bool` | `true` | Whether to draw horizontal grid lines. |
+| `horizontalInterval` | `double?` | `null` | Spacing between horizontal lines in axis units. When `null`, calculated automatically. Cannot be `0`. |
+| `getDrawingHorizontalLine` | `GetDrawingGridLine` | `defaultGridLine` | Callback receiving the y axis value; returns a `FlLine` describing how that line should be styled. |
+| `checkToShowHorizontalLine` | `CheckToShowGrid` | `showAllGrids` | Callback receiving the y axis value; return `false` to skip rendering that specific line. |
+| `drawVerticalLine` | `bool` | `true` | Whether to draw vertical grid lines. |
+| `verticalInterval` | `double?` | `null` | Spacing between vertical lines in axis units. When `null`, calculated automatically. Cannot be `0`. |
+| `getDrawingVerticalLine` | `GetDrawingGridLine` | `defaultGridLine` | Callback receiving the x axis value; returns a `FlLine` describing how that line should be styled. |
+| `checkToShowVerticalLine` | `CheckToShowGrid` | `showAllGrids` | Callback receiving the x axis value; return `false` to skip rendering that specific line. |
+
+### Callback signatures
+
+```dart
+// Controls visibility of a specific grid line
+typedef CheckToShowGrid = bool Function(double value);
+
+// Returns the visual style for a specific grid line
+typedef GetDrawingGridLine = FlLine Function(double value);
+```
+
+The default `defaultGridLine` returns a `blueGrey` dashed line with `strokeWidth: 0.4` and `dashArray: [8, 4]`.
+
+---
+
+## ExtraLinesData
+
+Draws additional horizontal or vertical reference lines on top of or below the chart content.
+
+```dart
+ExtraLinesData(
+  extraLinesOnTop: true,
+  horizontalLines: [
+    HorizontalLine(
+      y: 50,
+      color: Colors.red,
+      strokeWidth: 2,
+      label: HorizontalLineLabel(show: true),
+    ),
+  ],
+  verticalLines: [
+    VerticalLine(x: 3, color: Colors.blue),
+  ],
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `horizontalLines` | `List<HorizontalLine>` | `[]` | Lines drawn at fixed y values spanning the full chart width. |
+| `verticalLines` | `List<VerticalLine>` | `[]` | Lines drawn at fixed x values spanning the full chart height. |
+| `extraLinesOnTop` | `bool` | `true` | When `true`, extra lines are drawn above the main chart data. When `false`, they are drawn beneath it. |
+
+<Expandable title="HorizontalLine properties">
+
+`HorizontalLine` extends `FlLine` and adds positional and annotation properties.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `y` | `double` | required | The y axis value at which to draw the line. |
+| `color` | `Color?` | `Colors.black` | Line color. Provide either `color` or `gradient`. |
+| `gradient` | `Gradient?` | `null` | Gradient applied along the line. Takes priority over `color`. |
+| `strokeWidth` | `double` | `2` | Thickness of the line in logical pixels. |
+| `strokeCap` | `StrokeCap` | `StrokeCap.butt` | End cap style. `StrokeCap.round` produces rounded ends (note: has no effect on dashed lines). |
+| `dashArray` | `List<int>?` | `null` | Circular dash pattern, e.g. `[5, 10]` for 5px dashes with 10px gaps. |
+| `label` | `HorizontalLineLabel` | `HorizontalLineLabel()` | Optional text label drawn over the line. |
+| `image` | `Image?` | `null` | A `dart:ui` `Image` rendered on the left side of the line. |
+| `sizedPicture` | `SizedPicture?` | `null` | An SVG-derived `Picture` with explicit dimensions rendered on the left side. |
+
+`HorizontalLineLabel` properties:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `show` | `bool` | `false` | Whether to render the label. |
+| `padding` | `EdgeInsetsGeometry` | `EdgeInsets.all(6)` | Padding around the label text. |
+| `style` | `TextStyle?` | inherits line color | Text style for the label. |
+| `alignment` | `Alignment` | `Alignment.topLeft` | Positions the label relative to the line. |
+| `direction` | `LabelDirection` | `LabelDirection.horizontal` | Orientation of the label text. |
+| `labelResolver` | `String Function(HorizontalLine)` | `line.y.toStringAsFixed(1)` | Callback that returns the label string. |
+
+</Expandable>
+
+<Expandable title="VerticalLine properties">
+
+`VerticalLine` extends `FlLine` and mirrors `HorizontalLine` for the x axis.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `x` | `double` | required | The x axis value at which to draw the line. |
+| `color` | `Color?` | `Colors.black` | Line color. Provide either `color` or `gradient`. |
+| `gradient` | `Gradient?` | `null` | Gradient applied along the line. Takes priority over `color`. |
+| `strokeWidth` | `double` | `2` | Thickness of the line in logical pixels. |
+| `strokeCap` | `StrokeCap` | `StrokeCap.butt` | End cap style. |
+| `dashArray` | `List<int>?` | `null` | Circular dash pattern. |
+| `label` | `VerticalLineLabel` | `VerticalLineLabel()` | Optional text label drawn over the line. |
+| `image` | `Image?` | `null` | A `dart:ui` `Image` rendered on the bottom side of the line. |
+| `sizedPicture` | `SizedPicture?` | `null` | An SVG-derived `Picture` with explicit dimensions rendered at the bottom. |
+
+`VerticalLineLabel` defaults differ slightly: `alignment` defaults to `Alignment.bottomRight` and `direction` defaults to `LabelDirection.horizontal`.
+
+</Expandable>
+
+---
+
+## RangeAnnotations
+
+Draws filled rectangular regions behind the chart to highlight value ranges.
+
+```dart
+RangeAnnotations(
+  horizontalRangeAnnotations: [
+    HorizontalRangeAnnotation(y1: 20, y2: 40, color: Colors.green.withOpacity(0.2)),
+  ],
+  verticalRangeAnnotations: [
+    VerticalRangeAnnotation(x1: 2, x2: 4, color: Colors.blue.withOpacity(0.1)),
+  ],
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `horizontalRangeAnnotations` | `List<HorizontalRangeAnnotation>` | `[]` | Horizontal bands spanning the full chart width between two y values. |
+| `verticalRangeAnnotations` | `List<VerticalRangeAnnotation>` | `[]` | Vertical bands spanning the full chart height between two x values. |
+
+<Expandable title="HorizontalRangeAnnotation properties">
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `y1` | `double` | required | The starting y value of the annotated band. |
+| `y2` | `double` | required | The ending y value of the annotated band. |
+| `color` | `Color?` | `Colors.white` | Fill color. Provide `color` or `gradient`; if both are provided, `gradient` is used. |
+| `gradient` | `Gradient?` | `null` | Fill gradient. Takes priority over `color`. |
+
+</Expandable>
+
+<Expandable title="VerticalRangeAnnotation properties">
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `x1` | `double` | required | The starting x value of the annotated band. |
+| `x2` | `double` | required | The ending x value of the annotated band. |
+| `color` | `Color?` | `Colors.white` | Fill color. Provide `color` or `gradient`; if both are provided, `gradient` is used. |
+| `gradient` | `Gradient?` | `null` | Fill gradient. Takes priority over `color`. |
+
+</Expandable>
+
+---
+
+## FlTransformationConfig
+
+Enables pinch-to-zoom and pan gestures on axis-based charts. Wrap `AxisChartData` consumers that accept it (e.g. `LineChart`) with this config to allow users to zoom into specific regions.
+
+```dart
+LineChartData(
+  // ... data ...
+  transformationConfig: FlTransformationConfig(
+    scaleAxis: FlScaleAxis.horizontal,
+    minScale: 1.0,
+    maxScale: 5.0,
+  ),
+)
+```
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `scaleAxis` | `FlScaleAxis` | `FlScaleAxis.none` | Which axis or axes may be scaled. When `none`, all transformation is disabled. |
+| `minScale` | `double` | `1.0` | Minimum allowed zoom level. Must be ≥ 1. Ignored when `scaleAxis` is `none`. |
+| `maxScale` | `double` | `2.5` | Maximum allowed zoom level. Must be ≥ `minScale`. Ignored when `scaleAxis` is `none`. |
+| `panEnabled` | `bool` | `true` | When `false`, panning is disabled. Ignored when `scaleAxis` is `none`. |
+| `scaleEnabled` | `bool` | `true` | When `false`, pinch-to-zoom is disabled. Ignored when `scaleAxis` is `none`. |
+| `trackpadScrollCausesScale` | `bool` | `false` | When `true`, trackpad scroll gestures trigger zoom instead of pan. Ignored when `scaleAxis` is `none`. |
+| `transformationController` | `TransformationController?` | `null` | An optional Flutter `TransformationController` to programmatically read or set the current transformation matrix. |
+
+### FlScaleAxis
+
+| Value | Description |
+|---|---|
+| `FlScaleAxis.horizontal` | Zoom is applied only along the x axis. |
+| `FlScaleAxis.vertical` | Zoom is applied only along the y axis. |
+| `FlScaleAxis.free` | Zoom is applied freely along both axes simultaneously. |
+| `FlScaleAxis.none` | No scaling is allowed (default). |
+
+---
+
+## Related pages
+
+- [BaseChartData](/api/base-chart-data) — border, title configuration, and `SideTitles`
+- [Common types](/api/common-types) — `FlSpot`, `FlLine`, `FlClipData`, and other shared types

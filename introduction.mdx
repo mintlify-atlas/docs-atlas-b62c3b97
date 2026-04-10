@@ -1,0 +1,90 @@
+---
+title: "FL Chart: highly customizable Flutter charts"
+description: "FL Chart is an open-source Flutter library for building interactive Line, Bar, Pie, Scatter, Radar, and Candlestick charts with built-in animations."
+---
+
+FL Chart is a highly customizable Flutter chart library that lets you build interactive, animated data visualizations with minimal boilerplate. This page covers what FL Chart offers, the six supported chart types, and where to go next to start building.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Add your first chart to a Flutter app in minutes
+  </Card>
+  <Card title="Line chart" icon="chart-line" href="/charts/line-chart">
+    Plot connected data points with curves, fills, and step lines
+  </Card>
+  <Card title="Bar chart" icon="chart-bar" href="/charts/bar-chart">
+    Vertical and horizontal bars with grouping and stacking
+  </Card>
+  <Card title="Pie chart" icon="chart-pie" href="/charts/pie-chart">
+    Segmented circles with donut mode and badge widgets
+  </Card>
+  <Card title="Animations" icon="play" href="/guides/animations">
+    Implicit animations between chart states with custom curves
+  </Card>
+  <Card title="API reference" icon="code" href="/api/base-chart-data">
+    Full API docs for every class and property
+  </Card>
+</CardGroup>
+
+## Chart types
+
+FL Chart supports six chart types. Each one is a Flutter widget that accepts a strongly-typed data class, making it straightforward to configure every visual detail.
+
+<CardGroup cols={3}>
+  <Card title="Line chart" icon="chart-line" href="/charts/line-chart">
+    Plot one or more lines through `FlSpot` coordinates. Supports curves, filled areas above and below the line, step-line mode, dash arrays, gradients, and per-spot dot renderers.
+  </Card>
+  <Card title="Bar chart" icon="chart-bar" href="/charts/bar-chart">
+    Render vertical or horizontal bars with grouped and stacked layouts. Each bar group can contain multiple rods with individual colors or gradients.
+  </Card>
+  <Card title="Pie chart" icon="chart-pie" href="/charts/pie-chart">
+    Display proportional data as segments in a full circle or donut. Supports touch-to-expand sections and custom badge widgets positioned around the ring.
+  </Card>
+  <Card title="Scatter chart" icon="circle-dot" href="/charts/scatter-chart">
+    Plot individual data points on an X/Y plane. Each dot's size, color, and painter can be customized independently, and points respond to touch events.
+  </Card>
+  <Card title="Radar chart" icon="hexagon" href="/charts/radar-chart">
+    Multi-axis polygon charts for comparing several attributes at once. Useful for skill comparisons, survey results, and any data with three or more dimensions.
+  </Card>
+  <Card title="Candlestick chart" icon="chart-mixed" href="/charts/candlestick-chart">
+    Open-high-low-close (OHLC) financial charts for stock and market data. Each candle is styled independently with custom colors for bullish and bearish states.
+  </Card>
+</CardGroup>
+
+## Key features
+
+### Implicit animations
+
+Every chart widget extends Flutter's `ImplicitlyAnimatedWidget`. When you update the chart's data, it smoothly transitions to the new state automatically. You can control the animation duration and curve:
+
+```dart
+LineChart(
+  LineChartData(
+    // your data here
+  ),
+  duration: Duration(milliseconds: 150), // optional, default 150ms
+  curve: Curves.linear,                  // optional, default linear
+)
+```
+
+<Tip>
+  See the [animations guide](/guides/animations) for details on swapping between
+  chart states and triggering transitions from a `StatefulWidget`.
+</Tip>
+
+### Touch interactivity
+
+All chart types ship with built-in touch handling. You can show tooltips on tap, respond to hover events on web and desktop, and register callbacks to drive state changes in your app. Touch behavior is configured through each chart's `*TouchData` class.
+
+### Zoom and pan (transformations)
+
+Axis-based charts — Line, Bar, and Scatter — support pinch-to-zoom and panning out of the box. You can configure minimum and maximum scale factors and listen to transformation change events.
+
+### Deep customization
+
+Every visual element is configurable: colors and gradients on lines and fills, border styles, grid lines and intervals, axis title widgets, dot painters, tooltip appearance, and more. FL Chart uses Flutter's standard painting APIs throughout, so you can pass any `Color`, `Gradient`, `TextStyle`, or custom `CustomPainter` where needed.
+
+<Note>
+  FL Chart requires Flutter **>=3.27.4** and Dart SDK **>=3.6.2**. See the
+  [installation page](/installation) for setup instructions.
+</Note>

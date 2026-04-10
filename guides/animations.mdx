@@ -1,0 +1,82 @@
+---
+title: "Implicit animations in FL Chart"
+description: "FL Chart animates chart state changes automatically via ImplicitlyAnimatedWidget. Control the duration and curve, or disable animations with Duration.zero."
+---
+
+FL Chart builds on Flutter's `ImplicitlyAnimatedWidget` to handle chart transitions automatically — the same mechanism that powers `AnimatedContainer`. When you update chart data (swap datasets, change colors, adjust values), the chart smoothly animates to the new state without any additional setup on your part. The animation system interpolates between old and new data using `lerp()` methods defined on every data class.
+
+## How it works
+
+Every chart widget (`LineChart`, `BarChart`, `PieChart`, etc.) extends `ImplicitlyAnimatedWidget`. When Flutter detects a change in the widget's data, it uses a corresponding `*DataTween` class to interpolate from the old state to the new one over the configured duration.
+
+You don't need to manage `AnimationController` instances or call `setState` with intermediate values. Change your data and the animation runs automatically.
+
+## Controlling duration and curve
+
+Each chart widget exposes `duration` and `curve` properties to control the animation timing.
+
+```dart
+LineChart(
+  isShowingMainData ? sampleData1() : sampleData2(),
+  duration: const Duration(milliseconds: 150),
+  curve: Curves.linear,
+)
+```
+
+The same properties are available on every chart type:
+
+```dart
+BarChart(
+  BarChartData(/* ... */),
+  duration: const Duration(milliseconds: 300),
+  curve: Curves.easeInOut,
+)
+```
+
+<Tip>
+The default animation is `Duration(milliseconds: 150)` with `Curves.linear`. This matches the defaults shown in the source — you only need to provide these properties if you want different timing.
+</Tip>
+
+## Disabling animations
+
+Pass `Duration.zero` as the `duration` to skip animation entirely and switch states instantly:
+
+```dart
+LineChart(
+  LineChartData(
+    // Your chart data here
+  ),
+  duration: Duration.zero,
+)
+```
+
+<Tip>
+Disabling animations is useful in performance-sensitive scenarios, tests, or when you want to reflect data updates immediately without any visual transition.
+</Tip>
+
+## Choosing a curve
+
+FL Chart accepts any Flutter `Curve` for the `curve` property. Common choices:
+
+| Curve | Effect |
+|---|---|
+| `Curves.linear` | Constant speed (default) |
+| `Curves.easeIn` | Starts slow, ends fast |
+| `Curves.easeOut` | Starts fast, ends slow |
+| `Curves.easeInOut` | Slow at both ends |
+| `Curves.bounceOut` | Bounces at the end |
+
+```dart
+LineChart(
+  LineChartData(/* ... */),
+  duration: const Duration(milliseconds: 400),
+  curve: Curves.easeInOut,
+)
+```
+
+## Related pages
+
+- [LineChart](/charts/line-chart)
+- [BarChart](/charts/bar-chart)
+- [PieChart](/charts/pie-chart)
+- [ScatterChart](/charts/scatter-chart)

@@ -1,0 +1,236 @@
+---
+title: "Migrating to FL Chart 0.55 and 0.50"
+description: "Step-by-step guide for upgrading to FL Chart 0.55.0 and 0.50.0. Covers RadarChart title rotation, widget-based axis titles, and the color/gradient API."
+---
+
+This guide covers the breaking changes introduced in versions 0.55.0 and 0.50.0. If you are upgrading from a version earlier than 0.50.0, apply the 0.50.0 changes first, then the 0.55.0 changes.
+
+<Note>
+See the [migration overview](/migration/overview) for a list of all available migration guides.
+</Note>
+
+---
+
+## 0.55.0: `RadarChartData.getTitle` signature change
+
+Version 0.55.0 added support for rotating `RadarChart` titles to any angle. To support this, the `getTitle` callback signature changed and now returns a `RadarChartTitle` object instead of a plain `String`.
+
+### Breaking change: new `getTitle` signature
+
+<Warning>
+`RadarChartData.getTitle` previously had the type `String Function(int index)`. It now has the type `RadarChartTitle Function(int index, double angle)`. Update every `getTitle` implementation to accept the `angle` parameter and return a `RadarChartTitle`.
+</Warning>
+
+<CodeGroup>
+```dart Before
+RadarChartData(
+  getTitle: (index) {
+    switch (index) {
+      case 0:
+        return 'Mobile or Tablet';
+      case 1:
+        return 'TV';
+      case 2:
+        return 'Desktop';
+      default:
+        return '';
+    }
+  },
+)
+```
+
+```dart After
+RadarChartData(
+  getTitle: (index, angle) {
+    switch (index) {
+      case 0:
+        return RadarChartTitle(text: 'Mobile or Tablet', angle: angle);
+      case 1:
+        return RadarChartTitle(text: 'TV', angle: angle);
+      case 2:
+        return RadarChartTitle(text: 'Desktop', angle: angle);
+      default:
+        return const RadarChartTitle(text: '');
+    }
+  },
+)
+```
+</CodeGroup>
+
+Passing `angle` directly to `RadarChartTitle` preserves the previous rendering behavior — titles follow the spoke angle, just as they did before. The new `angle` parameter is optional; if you omit it, `RadarChartTitle.angle` defaults to `0`, rendering all titles horizontally.
+
+<Tip>
+Use the `angle` parameter to control rotation relative or absolutely:
+
+- **Relative rotation:** `RadarChartTitle(text: 'Desktop', angle: angle + 90)` — adds 90 degrees to the spoke angle.
+- **Absolute rotation:** `RadarChartTitle(text: 'Desktop', angle: 90)` — always renders at 90 degrees regardless of position.
+- **No rotation:** `RadarChartTitle(text: 'Desktop')` — renders horizontally at every position.
+</Tip>
+
+---
+
+## 0.50.0: Widget-based axis titles
+
+Version 0.50.0 replaced the string-based axis title system with a widget-based one. You can now pass any Flutter widget as an axis title instead of a plain string with style properties.
+
+### Breaking change: `FlTitlesData` and `AxisTitles` restructure
+
+<Warning>
+The `axisTitleData` property (`FlAxisTitleData`) and the old `SideTitles` top-level API have been replaced. Axis names now use `axisNameWidget` (any widget), and side titles now use `getTitlesWidget` instead of `getTitles`. The `margin`, `rotateAngle`, and `checkToShowTitle` properties are removed.
+</Warning>
+
+<CodeGroup>
+```dart Before
+AxisBasedChartData(
+  axisTitleData: FlAxisTitleData(
+    bottomTitle: AxisTitle(
+      showTitle: true,
+      margin: 0,
+      titleText: '2019',
+      reservedSize: 80,
+      textStyle: TextStyle(color: Colors.green),
+      textAlign: TextAlign.right,
+      textDirection: TextDirection.rtl,
+    ),
+  ),
+  titlesData: FlTitlesData(
+    bottomTitles: SideTitles(
+      showTitles: true,
+      getTitles: (value) => 'My Text',
+      reservedSize: 14,
+      interval: 1,
+      margin: 8,
+      getTextStyles: (context, value) => TextStyle(color: Colors.red),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+    ),
+  ),
+)
+```
+
+```dart After
+AxisBasedChartData(
+  titlesData: FlTitlesData(
+    show: true,
+    bottomTitles: AxisTitles(
+      axisNameWidget: Text(
+        '2019',
+        style: TextStyle(color: Colors.green),
+        textAlign: TextAlign.right,
+        textDirection: TextDirection.rtl,
+      ),
+      axisNameSize: 80,
+      sideTitles: SideTitles(
+        showTitles: true,
+        getTitlesWidget: (value, titleMeta) {
+          return Padding(
+            padding: EdgeInsets.only(top: 8.0),
+            child: Text(
+              'My Text',
+              style: TextStyle(color: Colors.red),
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.center,
+            ),
+          );
+        },
+        reservedSize: 14,
+        interval: 1,
+      ),
+    ),
+  ),
+)
+```
+</CodeGroup>
+
+Two properties from the old API have no direct equivalent — use standard Flutter widgets instead:
+
+- **`rotateAngle`** → wrap your title widget with [`RotatedBox`](https://api.flutter.dev/flutter/widgets/RotatedBox-class.html)
+- **`checkToShowTitle`** → return an empty [`SizedBox`](https://api.flutter.dev/flutter/widgets/SizedBox-class.html) for positions where you want no title
+
+### Breaking change: unified color and gradient API
+
+<Warning>
+The `colors`, `colorStops`, `gradientFrom`, and `gradientTo` properties have been removed from several data classes. Replace them with the new `color` (single solid color) or `gradient` (any Flutter `Gradient`) properties.
+</Warning>
+
+This change affects the following classes:
+
+- `BarChartRodData`
+- `BackgroundBarChartRodData`
+- `BarAreaData`
+- `BetweenBarsData`
+- `LineChartBarData`
+
+<Steps>
+  <Step title="Solid color">
+    Replace a `colors` list with a single color using the `color` property.
+
+    <CodeGroup>
+    ```dart Before
+    LineChartBarData(
+      colors: [Colors.red],
+    )
+    ```
+
+    ```dart After
+    LineChartBarData(
+      color: Colors.red,
+    )
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Simple linear gradient">
+    Replace a multi-color `colors` list with a `LinearGradient`.
+
+    <CodeGroup>
+    ```dart Before
+    LineChartBarData(
+      colors: [Colors.green, Colors.blue],
+    )
+    ```
+
+    ```dart After
+    LineChartBarData(
+      gradient: LinearGradient(
+        colors: [Colors.green, Colors.blue],
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+      ),
+    )
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Gradient with stops and direction">
+    Replace `colorStops`, `gradientFrom`, and `gradientTo` with a fully configured `LinearGradient`.
+
+    <CodeGroup>
+    ```dart Before
+    LineChartBarData(
+      colors: [Colors.green, Colors.blue],
+      colorStops: [0.1, 0.10],
+      gradientFrom: Offset(0, 0),
+      gradientTo: Offset(1, 1),
+    )
+    ```
+
+    ```dart After
+    LineChartBarData(
+      gradient: LinearGradient(
+        colors: [Colors.green, Colors.blue],
+        stops: [0.1, 0.10],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    )
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+<Tip>
+The `gradient` property accepts any Flutter `Gradient` subclass, including `RadialGradient` and `SweepGradient` — not just `LinearGradient`. This gives you more flexibility than the old `gradientFrom`/`gradientTo` approach.
+</Tip>
+
+Refer to the [CHANGELOG](https://github.com/imaNNeo/fl_chart/blob/main/CHANGELOG.md) for the full list of changes across both releases.

@@ -1,0 +1,116 @@
+---
+title: "Pie Chart API Reference for FL Chart Flutter"
+description: "Complete API reference for FL Chart's PieChart widget — sections, center space, badge widgets, sunbeam titles, and touch callbacks."
+---
+
+The `PieChart` widget renders a circular chart divided into weighted sections. Each section can display a title, a badge widget, a custom colour or gradient, rounded corners, and a border stroke. A configurable hollow centre space is supported, and all state changes are automatically animated.
+
+For a guided introduction and live examples, see the [Pie Chart](/charts/pie-chart) page.
+
+> **Tip:** If you wrap `PieChart` in a `Padding` widget, set `PieChartData.centerSpaceRadius` to `double.infinity` so the chart fills the available space correctly.
+
+---
+
+## Quick-start example
+
+```dart
+PieChart(
+  PieChartData(
+    sections: [
+      PieChartSectionData(value: 40, color: Colors.blue, title: '40%'),
+      PieChartSectionData(value: 30, color: Colors.red, title: '30%'),
+      PieChartSectionData(value: 30, color: Colors.green, title: '30%'),
+    ],
+    centerSpaceRadius: 40,
+    sectionsSpace: 2,
+  ),
+  duration: const Duration(milliseconds: 150),
+)
+```
+
+---
+
+## PieChart widget
+
+The top-level widget. Extends `ImplicitlyAnimatedWidget`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `data` | `PieChartData` | required | All chart configuration. |
+| `duration` | `Duration` | `Duration(milliseconds: 150)` | Animation duration when data changes. |
+| `curve` | `Curve` | `Curves.linear` | Animation curve when data changes. |
+
+---
+
+## PieChartData
+
+Holds all rendering and interaction data for a `PieChart`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `sections` | `List<PieChartSectionData>` | `[]` | The sections that make up the pie. |
+| `centerSpaceRadius` | `double` | `double.infinity` | Radius of the hollow centre. Set to `double.infinity` to let the chart calculate it from the available size. Set to `0` for a filled circle. |
+| `centerSpaceColor` | `Color` | `Colors.transparent` | Fill colour of the hollow centre. |
+| `sectionsSpace` | `double` | `2` | Gap between adjacent sections. Does not work with the HTML renderer. |
+| `startDegreeOffset` | `double` | `0` | Starting angle (in degrees) from which sections are drawn clockwise. |
+| `pieTouchData` | `PieTouchData` | `PieTouchData()` | Touch and hover interaction configuration. |
+| `borderData` | `FlBorderData` | `FlBorderData(show: false)` | Border drawn around the entire chart widget. |
+| `titleSunbeamLayout` | `bool` | `false` | When `true`, titles on each section are rotated to align with a sunbeam radiating outward. |
+
+---
+
+## PieChartSectionData
+
+Defines the appearance of one section of the pie.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `value` | `double` | `10` | Weight of this section. Each section occupies `(value / sumValues) × 360` degrees. |
+| `color` | `Color` | `Colors.cyan` | Fill colour of the section. Provide either `color` or `gradient`. |
+| `gradient` | `Gradient?` | `null` | Fill gradient of the section. Overrides `color` when set. |
+| `radius` | `double` | `40` | Radial width (thickness) of the section arc. |
+| `showTitle` | `bool` | `true` | Show or hide the title label on this section. |
+| `titleStyle` | `TextStyle?` | white bold 16sp | Style for the section title. |
+| `title` | `String` | `value.toString()` | Text displayed in the centre of the section. |
+| `borderSide` | `BorderSide` | `BorderSide(width: 0)` | Stroke drawn around the section edge. |
+| `cornerRadius` | `double` | `0` | Corner rounding of the section's arc ends. |
+| `badgeWidget` | `Widget?` | `null` | A Flutter widget rendered at the badge position within the section. |
+| `titlePositionPercentageOffset` | `double` | `0.5` | Radial offset of the title: `0.0` = near centre, `1.0` = near outer edge. |
+| `badgePositionPercentageOffset` | `double` | `0.5` | Radial offset of the badge widget, same scale as `titlePositionPercentageOffset`. |
+
+---
+
+## PieTouchData
+
+Configures touch and hover interaction on the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable or disable all touch behaviour. |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `MouseCursor.defer` | Callback to change the mouse cursor based on touch event and response. |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Called with `FlTouchEvent` and `PieTouchResponse` on every pointer event. |
+| `longPressDuration` | `Duration?` | `kLongPressTimeout` | Duration before a long-press gesture fires. |
+
+---
+
+## PieTouchResponse
+
+Returned by `PieTouchData.touchCallback` for every pointer event.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchLocation` | `Offset` | Touch position in device-pixel coordinates. |
+| `touchedSection` | `PieTouchedSection?` | Data about the touched section, or `null` if no section was hit. |
+
+---
+
+## PieTouchedSection
+
+Describes the section that was touched.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchedSection` | `PieChartSectionData?` | The `PieChartSectionData` that was touched. |
+| `touchedSectionIndex` | `int?` | Index of the touched section in `PieChartData.sections`. |
+| `touchAngle` | `double?` | Angle in degrees at which the touch occurred within the section. |
+| `touchRadius` | `double?` | Radial distance of the touch from the centre of the chart. |

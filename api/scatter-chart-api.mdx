@@ -1,0 +1,167 @@
+---
+title: "Scatter Chart API Reference for FL Chart"
+description: "Full API reference for FL Chart's ScatterChart widget — spots, dot painters, label settings, touch callbacks, and tooltip configuration."
+---
+
+The `ScatterChart` widget renders individual data points as circular spots on a two-dimensional axis plane. Each spot has an independently configurable radius and colour, supports error ranges on both axes, and can display a text label. Touch interaction highlights the nearest spot and shows a tooltip bubble.
+
+For a guided introduction and live examples, see the [Scatter Chart](/charts/scatter-chart) page.
+
+---
+
+## Quick-start example
+
+```dart
+ScatterChart(
+  ScatterChartData(
+    scatterSpots: [
+      ScatterSpot(1, 2, radius: 10, color: Colors.blue),
+      ScatterSpot(3, 4, radius: 14, color: Colors.red),
+      ScatterSpot(5, 1, radius: 8,  color: Colors.green),
+    ],
+    minX: 0, maxX: 6,
+    minY: 0, maxY: 6,
+  ),
+  duration: const Duration(milliseconds: 150),
+)
+```
+
+---
+
+## ScatterChart widget
+
+The top-level widget. Extends `ImplicitlyAnimatedWidget`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `data` | `ScatterChartData` | required | All chart configuration. |
+| `duration` | `Duration` | `Duration(milliseconds: 150)` | Animation duration when data changes. |
+| `curve` | `Curve` | `Curves.linear` | Animation curve when data changes. |
+
+---
+
+## ScatterChartData
+
+Holds all rendering and interaction data for a `ScatterChart`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `scatterSpots` | `List<ScatterSpot>` | `[]` | The data points to render. |
+| `titlesData` | `FlTitlesData` | `FlTitlesData()` | Axis label configuration. |
+| `scatterTouchData` | `ScatterTouchData` | `ScatterTouchData()` | Touch and hover interaction configuration. |
+| `showingTooltipIndicators` | `List<int>` | `[]` | Indexes of spots that show tooltips without a touch event. Disable built-in touches first. |
+| `gridData` | `FlGridData` | `FlGridData()` | Background grid configuration. |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Border drawn around the chart. |
+| `minX` | `double?` | inferred | Minimum x-axis value. |
+| `maxX` | `double?` | inferred | Maximum x-axis value. |
+| `baselineX` | `double` | `0` | Baseline of the x-axis. |
+| `minY` | `double?` | inferred | Minimum y-axis value. |
+| `maxY` | `double?` | inferred | Maximum y-axis value. |
+| `baselineY` | `double` | `0` | Baseline of the y-axis. |
+| `clipData` | `FlClipData` | `FlClipData.none()` | Clip drawing to the chart bounding box. |
+| `backgroundColor` | `Color?` | `null` | Solid colour drawn behind the chart. |
+| `scatterLabelSettings` | `ScatterLabelSettings` | `ScatterLabelSettings()` | Configuration for text labels on each spot. |
+| `rotationQuarterTurns` | `int` | `0` | Rotate the chart 90° clockwise per turn. |
+| `errorIndicatorData` | `FlErrorIndicatorData` | `FlErrorIndicatorData()` | Error-bar configuration (requires `xError` or `yError` on `ScatterSpot`). |
+
+---
+
+## ScatterSpot
+
+A single data point on the scatter chart. Extends `FlSpot`.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `x` | `double` | required | X-axis coordinate (inherited from `FlSpot`). |
+| `y` | `double` | required | Y-axis coordinate (inherited from `FlSpot`). |
+| `show` | `bool` | `true` | Show or hide this individual spot. |
+| `radius` | `double` | `8` | Radius of the rendered dot in pixels. |
+| `color` | `Color?` | value-based default | Fill colour of the dot. |
+| `renderPriority` | `int` | `0` | Render order for managing overlap; higher values are drawn on top. |
+| `xError` | `FlErrorRange?` | `null` | Horizontal error range (`lowerBy`, `upperBy`). |
+| `yError` | `FlErrorRange?` | `null` | Vertical error range (`lowerBy`, `upperBy`). |
+
+---
+
+## ScatterLabelSettings
+
+Controls optional text labels rendered next to each spot.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `showLabel` | `bool` | `false` | Show or hide all spot labels. |
+| `getLabelTextStyleFunction` | `GetLabelTextStyleFunction?` | `null` | Callback `(int index) → TextStyle` providing the style for each label. |
+| `getLabelFunction` | `GetLabelFunction` | `spot.radius.toString()` | Callback `(int index) → String` providing the label text for each spot. |
+| `textDirection` | `TextDirection` | `TextDirection.ltr` | Text direction for all labels. |
+
+---
+
+## ScatterTouchData
+
+Configures touch and hover interaction on the chart.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable or disable all touch behaviour. |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `MouseCursor.defer` | Callback to change the mouse cursor based on event and response. |
+| `touchTooltipData` | `ScatterTouchTooltipData` | `ScatterTouchTooltipData()` | Appearance of the tooltip bubble. |
+| `touchSpotThreshold` | `double` | `0` | Maximum pixel distance to register a touch on a spot. |
+| `handleBuiltInTouches` | `bool` | `true` | Show tooltip automatically on touch. |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Called with `FlTouchEvent` and `ScatterTouchResponse` on every pointer event. |
+| `longPressDuration` | `Duration?` | `kLongPressTimeout` | Duration before a long-press gesture fires. |
+
+---
+
+## ScatterTouchTooltipData
+
+Controls the appearance of the floating tooltip shown on touch.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `tooltipBorder` | `BorderSide` | `BorderSide.none` | Border around the tooltip bubble. |
+| `tooltipBorderRadius` | `BorderRadius` | `BorderRadius.circular(4)` | Corner radius of the tooltip bubble. |
+| `tooltipPadding` | `EdgeInsets` | `EdgeInsets.symmetric(horizontal: 16, vertical: 8)` | Inner padding of the tooltip. |
+| `tooltipHorizontalAlignment` | `FLHorizontalAlignment` | `center` | Horizontal alignment relative to the touched spot. |
+| `tooltipHorizontalOffset` | `double` | `0` | Additional horizontal offset of the tooltip. |
+| `maxContentWidth` | `double` | `120` | Maximum width before text wraps. |
+| `getTooltipItems` | `GetScatterTooltipItem` | default | Callback `(ScatterSpot) → ScatterTooltipItem?` providing tooltip content. |
+| `getTooltipColor` | `GetScatterTooltipColor` | blueGrey darkened | Callback `(ScatterSpot) → Color` for the tooltip background. |
+| `fitInsideHorizontally` | `bool` | `false` | Force the tooltip to stay inside the chart horizontally. |
+| `fitInsideVertically` | `bool` | `false` | Force the tooltip to stay inside the chart vertically. |
+
+---
+
+## ScatterTooltipItem
+
+Represents the content of the tooltip for a touched spot.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | required | Text shown in the tooltip. |
+| `textStyle` | `TextStyle` | required | Style of the tooltip text. |
+| `textDirection` | `TextDirection` | `TextDirection.ltr` | Direction of the text. |
+| `bottomMargin` | `double` | `0` | Bottom margin from the top of the nearest spot. |
+| `children` | `List<TextSpan>?` | `null` | Additional inline spans for rich-text content. |
+
+---
+
+## ScatterTouchResponse
+
+Returned by `ScatterTouchData.touchCallback` for every pointer event.
+
+| Property | Type | Description |
+|---|---|---|
+| `touchLocation` | `Offset` | Touch position in device-pixel coordinates. |
+| `touchChartCoordinate` | `Offset` | Touch position in chart data coordinates. |
+| `touchedSpot` | `ScatterTouchedSpot?` | Data about the touched spot, or `null` if none was hit. |
+
+---
+
+## ScatterTouchedSpot
+
+Describes the spot that was touched.
+
+| Property | Type | Description |
+|---|---|---|
+| `spot` | `ScatterSpot?` | The `ScatterSpot` that was touched. |
+| `spotIndex` | `int?` | Index of the touched spot in `ScatterChartData.scatterSpots`. |

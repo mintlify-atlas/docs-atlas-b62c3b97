@@ -1,0 +1,46 @@
+---
+title: "FL Chart migration guide overview"
+description: "Overview of all FL Chart migration guides. Find step-by-step instructions for upgrading across breaking versions of the Flutter chart library."
+---
+
+When a new version of FL Chart includes breaking changes, a dedicated migration guide walks you through exactly what changed and how to update your code. These guides are published alongside releases that carry the `feat!` or `fix!` prefix in their PR titles, following the [Conventional Commits](https://www.conventionalcommits.org/) convention FL Chart uses.
+
+## Available migration guides
+
+| Version | Main breaking change |
+|---|---|
+| [0.70.0](/migration/v0-70) | `BarChart` can no longer be `const`; `PieChartSectionData` equatable fix |
+| [0.67.0](/migration/v0-67) | `tooltipBgColor` replaced with `getTooltipColor` callback on Bar, Line, and Scatter charts |
+| [0.55.0](/migration/v0-55) | `RadarChartData.getTitle` signature changed; new `RadarChartTitle` return type |
+| [0.50.0](/migration/v0-55) | Axis titles now accept widgets; color/gradient API unified across chart data classes |
+
+<CardGroup cols={2}>
+  <Card title="Migrating to 0.70" icon="arrow-up-right-dots" href="/migration/v0-70">
+    Remove `const` from `BarChart` and review `PieChartSectionData` equality comparisons.
+  </Card>
+  <Card title="Migrating to 0.67" icon="arrow-up-right-dots" href="/migration/v0-67">
+    Replace the `tooltipBgColor` property with a `getTooltipColor` callback.
+  </Card>
+  <Card title="Migrating to 0.55 and 0.50" icon="arrow-up-right-dots" href="/migration/v0-55">
+    Update `RadarChartData.getTitle`, axis title structures, and color/gradient properties.
+  </Card>
+</CardGroup>
+
+## General upgrade tips
+
+<Tip>
+Run `flutter pub upgrade fl_chart` to get the latest version, then check the CHANGELOG for every version between your current version and the target to identify all breaking changes along the way.
+</Tip>
+
+- **Read the CHANGELOG first.** Every breaking change is marked `**BREAKING**` in the [CHANGELOG](https://github.com/imaNNeo/fl_chart/blob/main/CHANGELOG.md). Scan all entries between your current version and the version you're upgrading to.
+- **Upgrade one major version at a time** when jumping across multiple breaking releases. This makes it easier to isolate which change caused a regression.
+- **Run your tests after each upgrade.** FL Chart uses `Equatable` for data class equality; behavior changes there can affect widget rebuild logic in subtle ways.
+- **Check affected classes explicitly.** Migration guides list the exact classes and properties that changed. Search your codebase for those symbols before upgrading.
+
+## About semantic versioning and breaking changes
+
+FL Chart follows [Conventional Commits](https://www.conventionalcommits.org/). Pull requests that introduce breaking changes use the `!` suffix on their type (e.g., `feat!: Change API`, `fix!: Remove deprecated property`). These always result in a minor version bump (e.g., `0.66.x` → `0.67.0`) since FL Chart has not yet reached a stable 1.0 release.
+
+<Note>
+Until FL Chart reaches version 1.0, breaking changes may appear in minor version bumps. Always check the migration guides when upgrading to a new minor version.
+</Note>

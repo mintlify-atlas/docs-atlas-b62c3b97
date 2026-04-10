@@ -1,0 +1,116 @@
+---
+title: "Migrating to FL Chart 0.67"
+description: "Step-by-step guide for upgrading to FL Chart 0.67.0. Covers replacing tooltipBgColor with the getTooltipColor callback on Bar, Line, and Scatter charts."
+---
+
+Version 0.67.0 replaced the static `tooltipBgColor` property on `BarChart`, `LineChart`, and `ScatterChart` with a `getTooltipColor` callback. This gives you per-spot control over tooltip background color rather than a single color for the entire chart. The change affects `BarTouchTooltipData`, `LineTouchTooltipData`, and `ScatterTouchTooltipData`.
+
+<Note>
+See the [migration overview](/migration/overview) for a list of all available migration guides.
+</Note>
+
+## Breaking change: `tooltipBgColor` replaced with `getTooltipColor`
+
+<Warning>
+The `tooltipBgColor` property has been removed from `BarTouchTooltipData`, `LineTouchTooltipData`, and `ScatterTouchTooltipData`. Replace it with the `getTooltipColor` callback, which receives the touched item and returns a `Color`.
+</Warning>
+
+The callback receives a different argument depending on the chart type. Use the examples below for each chart.
+
+<Steps>
+  <Step title="Update BarChart tooltip color">
+    Replace `tooltipBgColor` with `getTooltipColor`. The callback receives a `BarChartGroupData` argument representing the touched group.
+
+    <CodeGroup>
+    ```dart Before
+    BarChartData(
+      barTouchData: BarTouchData(
+        touchTooltipData: BarTouchTooltipData(
+          tooltipBgColor: Colors.blueGrey,
+        ),
+      ),
+    )
+    ```
+
+    ```dart After
+    BarChartData(
+      barTouchData: BarTouchData(
+        touchTooltipData: BarTouchTooltipData(
+          getTooltipColor: (BarChartGroupData group) => Colors.blueGrey,
+        ),
+      ),
+    )
+    ```
+    </CodeGroup>
+
+    Because `getTooltipColor` receives the `BarChartGroupData`, you can now return different colors per group:
+
+    ```dart
+    getTooltipColor: (group) {
+      return group.x.isEven ? Colors.blueGrey : Colors.deepPurple;
+    },
+    ```
+  </Step>
+
+  <Step title="Update LineChart tooltip color">
+    Replace `tooltipBgColor` with `getTooltipColor`. The callback receives a `LineBarSpot` argument representing the touched spot.
+
+    <CodeGroup>
+    ```dart Before
+    LineChartData(
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          tooltipBgColor: Colors.blueGrey,
+        ),
+      ),
+    )
+    ```
+
+    ```dart After
+    LineChartData(
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          getTooltipColor: (LineBarSpot touchedSpot) => Colors.blueGrey,
+        ),
+      ),
+    )
+    ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Update ScatterChart tooltip color">
+    Replace `tooltipBgColor` with `getTooltipColor`. The callback receives a `ScatterSpot` argument representing the touched spot.
+
+    <CodeGroup>
+    ```dart Before
+    ScatterChartData(
+      scatterTouchData: ScatterTouchData(
+        touchTooltipData: ScatterTouchTooltipData(
+          tooltipBgColor: Colors.blueGrey,
+        ),
+      ),
+    )
+    ```
+
+    ```dart After
+    ScatterChartData(
+      scatterTouchData: ScatterTouchData(
+        touchTooltipData: ScatterTouchTooltipData(
+          getTooltipColor: (ScatterSpot touchedBarSpot) => Colors.blueGrey,
+        ),
+      ),
+    )
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+<Tip>
+Search your codebase for `tooltipBgColor` to find all locations that need updating. There should be one occurrence per chart instance that configures tooltip touch data.
+</Tip>
+
+## What else is new in 0.67.0
+
+- Added `direction` property to `HorizontalLineLabel` and `VerticalLineLabel` for more control over label orientation.
+
+Refer to the [CHANGELOG](https://github.com/imaNNeo/fl_chart/blob/main/CHANGELOG.md) for the full list of changes.

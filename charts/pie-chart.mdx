@@ -1,0 +1,242 @@
+---
+title: "Pie Chart: Donut and Sector Charts in Flutter"
+description: "Create pie, donut, and sector charts with customizable section colors, radius, titles, badge widgets, and touch callbacks using FL Chart's PieChart widget."
+---
+
+`PieChart` renders proportional data as circular sectors. Setting `centerSpaceRadius` to a non-zero value creates a donut (ring) chart. Each section supports independent radius, title text, corner rounding, border stroke, and a completely arbitrary Flutter widget as a badge — making FL Chart's pie chart suitable for rich data dashboards as well as simple summaries.
+
+## How to use
+
+```dart
+PieChart(
+  PieChartData(
+    // see PieChartData properties below
+  ),
+  duration: Duration(milliseconds: 150), // optional
+  curve: Curves.linear,                  // optional
+);
+```
+
+<Note>
+If you wrap `PieChart` in a `Padding` widget, set `centerSpaceRadius: double.infinity` so the chart calculates the center space from the available size automatically.
+</Note>
+
+## Implicit animations
+
+FL Chart tweens the section `value`, `radius`, `color`, and title properties between states. Swap `PieChartData` to trigger the animation and tune it with `duration` and `curve`.
+
+```dart
+PieChart(
+  _buildData(touchedIndex),
+  duration: const Duration(milliseconds: 200),
+  curve: Curves.easeOut,
+)
+```
+
+## PieChartData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `sections` | `List<PieChartSectionData>` | `[]` | The sectors of the pie |
+| `centerSpaceRadius` | `double` | `double.nan` | Inner empty radius; `double.infinity` = auto-fill; `0` = full pie |
+| `centerSpaceColor` | `Color` | `Colors.transparent` | Fill color for the center hole |
+| `sectionsSpace` | `double` | `2` | Gap between sections in logical pixels |
+| `startDegreeOffset` | `double` | `0` | Rotation of the whole pie (0–360°) |
+| `pieTouchData` | `PieTouchData` | `PieTouchData()` | Touch and callback configuration |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Border around the outer circle |
+| `titleSunbeamLayout` | `bool` | `false` | Rotate section titles radially outward |
+
+## PieChartSectionData
+
+Defines a single sector.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `value` | `double` | `10` | Weight of this section; all values are normalized to 360° |
+| `color` | `Color?` | `Colors.red` | Fill color |
+| `gradient` | `Gradient?` | `null` | Gradient fill (provide either `color` or `gradient`) |
+| `radius` | `double` | `40` | Radial width of the section in pixels |
+| `title` | `String` | value as string | Label text drawn on the section |
+| `showTitle` | `bool` | `true` | Show or hide the title text |
+| `titleStyle` | `TextStyle` | white, bold, 16 | Style for the title |
+| `titlePositionPercentageOffset` | `double` | `0.5` | 0 = inner edge, 1 = outer edge |
+| `badgeWidget` | `Widget?` | `null` | Arbitrary Flutter widget placed on the section |
+| `badgePositionPercentageOffset` | `double` | `0.5` | Badge radial position (0–1) |
+| `borderSide` | `BorderSide` | width 0 | Stroke around the section edge |
+| `cornerRadius` | `double` | `0` | Rounded corners for the section arc |
+
+## Touch interactivity
+
+Configure via `PieTouchData`:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable touch |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Receive `FlTouchEvent` + `PieTouchResponse` |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `null` | Change cursor on hover |
+| `longPressDuration` | `Duration?` | `null` | Custom long-press threshold |
+
+`PieTouchResponse` gives you a `PieTouchedSection` containing:
+- `touchedSection` — the `PieChartSectionData` that was hit
+- `touchedSectionIndex` — its index in `sections`
+- `touchAngle` — angle of the touch in degrees
+- `touchRadius` — radius of the touch point
+
+<Tip>
+A common pattern is to expand the touched section's radius by a few pixels to provide visual feedback. Store `touchedSectionIndex` in state and rebuild `sections` based on it.
+</Tip>
+
+## Complete example
+
+A donut chart where the touched section expands and gets a border highlight:
+
+```dart
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+class DonutChart extends StatefulWidget {
+  const DonutChart({super.key});
+
+  @override
+  State<DonutChart> createState() => _DonutChartState();
+}
+
+class _DonutChartState extends State<DonutChart> {
+  int touchedIndex = -1;
+
+  final _colors = [
+    Colors.blue,
+    Colors.amber,
+    Colors.pink,
+    Colors.green,
+  ];
+
+  final _labels = ['Mobile', 'Desktop', 'Tablet', 'Other'];
+  final _values = [40.0, 30.0, 20.0, 10.0];
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 1.3,
+      child: PieChart(
+        PieChartData(
+          centerSpaceRadius: 60,
+          sectionsSpace: 2,
+          startDegreeOffset: -90,
+          pieTouchData: PieTouchData(
+            touchCallback: (FlTouchEvent event, response) {
+              setState(() {
+                if (!event.isInterestedForInteractions ||
+                    response?.touchedSection == null) {
+                  touchedIndex = -1;
+                  return;
+                }
+                touchedIndex =
+                    response!.touchedSection!.touchedSectionIndex;
+              });
+            },
+          ),
+          sections: List.generate(_values.length, (i) {
+            final isTouched = i == touchedIndex;
+            return PieChartSectionData(
+              value: _values[i],
+              color: _colors[i],
+              radius: isTouched ? 80 : 70,
+              title: '${_values[i].toInt()}%',
+              showTitle: isTouched,
+              titleStyle: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+              borderSide: isTouched
+                  ? const BorderSide(color: Colors.white, width: 4)
+                  : const BorderSide(color: Colors.transparent),
+              // Badge widget example
+              badgeWidget: isTouched
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _labels[i],
+                        style: const TextStyle(
+                          color: Colors.white, fontSize: 11,
+                        ),
+                      ),
+                    )
+                  : null,
+              badgePositionPercentageOffset: 1.3,
+            );
+          }),
+        ),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+}
+```
+
+<Tabs>
+  <Tab title="Full pie">
+    ```dart
+    PieChartData(
+      centerSpaceRadius: 0,
+      sections: [
+        PieChartSectionData(value: 40, color: Colors.blue,  title: '40%'),
+        PieChartSectionData(value: 35, color: Colors.green, title: '35%'),
+        PieChartSectionData(value: 25, color: Colors.red,   title: '25%'),
+      ],
+    )
+    ```
+  </Tab>
+  <Tab title="Donut">
+    ```dart
+    PieChartData(
+      centerSpaceRadius: 50,
+      centerSpaceColor: Colors.white,
+      sections: [ /* ... */ ],
+    )
+    ```
+  </Tab>
+  <Tab title="Sunbeam titles">
+    ```dart
+    PieChartData(
+      titleSunbeamLayout: true,
+      sections: [
+        PieChartSectionData(
+          value: 33,
+          title: 'Category A',
+          titlePositionPercentageOffset: 0.8,
+        ),
+      ],
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+`sectionsSpace` does not work with Flutter's HTML canvas renderer. If you target web with the HTML renderer, set `sectionsSpace: 0`.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Touch interactivity" href="/guides/touch-interactivity">
+    Respond to section taps, hover, and long-press events.
+  </Card>
+  <Card title="Animations" href="/guides/animations">
+    Configure implicit animations between pie data states.
+  </Card>
+  <Card title="Scatter Chart" href="/charts/scatter-chart">
+    Visualize distributions with freely-positioned circular spots.
+  </Card>
+  <Card title="API Reference" href="https://pub.dev/documentation/fl_chart/latest/fl_chart/PieChart-class.html">
+    Full Dart API docs for PieChart on pub.dev.
+  </Card>
+</CardGroup>

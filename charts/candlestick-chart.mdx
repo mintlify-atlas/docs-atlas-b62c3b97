@@ -1,0 +1,364 @@
+---
+title: "Candlestick Chart: OHLC Financial Charts in Flutter"
+description: "Render OHLC candlestick charts with customizable painters, touch tooltips, and crosshair indicators using FL Chart's CandlestickChart widget."
+---
+
+`CandlestickChart` visualizes open-high-low-close (OHLC) financial data as candlesticks, where the body represents the opening and closing prices and the wicks show the high and low extremes. FL Chart provides a `DefaultCandlestickPainter` out of the box that colors bullish (close > open) and bearish (close < open) candles differently, and you can substitute a fully custom `ICandlestickPainter` implementation if your design requires a non-standard appearance.
+
+## How to use
+
+```dart
+CandlestickChart(
+  CandlestickChartData(
+    // see CandlestickChartData properties below
+  ),
+  duration: Duration(milliseconds: 150), // optional
+  curve: Curves.linear,                  // optional
+);
+```
+
+## Implicit animations
+
+When `CandlestickChartData` changes, all candle positions (open, high, low, close) animate to their new values. This is ideal for switching between time ranges (e.g. monthly → weekly) or streaming live price updates.
+
+```dart
+CandlestickChart(
+  _monthlyData,
+  duration: const Duration(milliseconds: 300),
+  curve: Curves.easeOut,
+)
+```
+
+## CandlestickChartData
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `candlestickSpots` | `List<CandlestickSpot>` | `[]` | The OHLC data points |
+| `candlestickPainter` | `ICandlestickPainter` | `DefaultCandlestickPainter()` | Painter used to draw each individual candle |
+| `titlesData` | `FlTitlesData` | `FlTitlesData()` | Axis label configuration |
+| `candlestickTouchData` | `CandlestickTouchData` | `CandlestickTouchData()` | Touch and tooltip configuration |
+| `showingTooltipIndicators` | `List<int>` | `[]` | Spot indexes with manually-shown tooltips |
+| `gridData` | `FlGridData` | `FlGridData()` | Background grid |
+| `borderData` | `FlBorderData` | `FlBorderData()` | Chart border |
+| `minX` / `maxX` | `double?` | auto | X-axis bounds |
+| `minY` / `maxY` | `double?` | auto | Y-axis bounds |
+| `baselineX` / `baselineY` | `double` | `0` | Baseline position |
+| `rangeAnnotations` | `RangeAnnotations` | `RangeAnnotations()` | Colored bands behind the chart |
+| `clipData` | `FlClipData` | `FlClipData.none()` | Clip drawing to chart bounds |
+| `backgroundColor` | `Color?` | `null` | Background fill |
+| `rotationQuarterTurns` | `int` | `0` | Rotate chart 90° per turn |
+| `touchedPointIndicator` | `AxisSpotIndicator?` | `null` | Crosshair lines drawn on the touched candle |
+
+## CandlestickSpot
+
+A single OHLC data point. All four price fields are required.
+
+| Property | Type | Description |
+|---|---|---|
+| `x` | `double` | Horizontal position (e.g. day index or timestamp) |
+| `open` | `double` | Opening price (required) |
+| `high` | `double` | Highest price in the period (required) |
+| `low` | `double` | Lowest price in the period (required) |
+| `close` | `double` | Closing price (required) |
+| `show` | `bool` | Show or hide this individual candle (default `true`) |
+
+<Note>
+There is no enforced ordering of `open` vs `close`. FL Chart treats a candle as bullish when `close > open` and bearish when `close <= open`.
+</Note>
+
+## DefaultCandlestickPainter
+
+The built-in painter draws the standard candlestick shape. You can subclass `ICandlestickPainter` to draw squares, hollow candles, Heikin-Ashi bodies, or any other style.
+
+Key visual conventions of `DefaultCandlestickPainter`:
+- **Bullish candle** (close > open) — typically green
+- **Bearish candle** (close ≤ open) — typically red
+- **Body** — rectangle from `open` to `close`
+- **Upper wick** — line from `max(open, close)` to `high`
+- **Lower wick** — line from `min(open, close)` to `low`
+
+## Touch interactivity
+
+Configure via `CandlestickTouchData`:
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` | Enable touch |
+| `handleBuiltInTouches` | `bool` | `true` | Auto-show tooltip and `touchedPointIndicator` |
+| `touchCallback` | `BaseTouchCallback?` | `null` | Receive `FlTouchEvent` + `CandlestickTouchResponse` |
+| `touchTooltipData` | `CandlestickTouchTooltipData` | — | Tooltip appearance |
+| `touchSpotThreshold` | `double` | `4` | Horizontal pixel distance for hit detection |
+| `mouseCursorResolver` | `MouseCursorResolver?` | `null` | Change cursor on hover |
+| `longPressDuration` | `Duration?` | `null` | Custom long-press threshold |
+
+`CandlestickTouchResponse` provides a `CandlestickTouchedSpot` containing:
+- `spot` — the touched `CandlestickSpot`
+- `spotIndex` — its index in `candlestickSpots`
+
+### touchedPointIndicator
+
+`AxisSpotIndicator` draws crosshair lines at the touched candle's position. Provide a custom `AxisLinesIndicatorPainter` to control the line style per axis:
+
+```dart
+touchedPointIndicator: AxisSpotIndicator(
+  painter: AxisLinesIndicatorPainter(
+    verticalLineProvider: (x) => VerticalLine(
+      x: x,
+      color: Colors.blue.withValues(alpha: 0.5),
+      strokeWidth: 1,
+    ),
+    horizontalLineProvider: (y) => HorizontalLine(
+      y: y,
+      color: Colors.amber,
+      strokeWidth: 1,
+      label: HorizontalLineLabel(
+        show: true,
+        labelResolver: (line) => line.y.toStringAsFixed(0),
+        alignment: Alignment.topLeft,
+      ),
+    ),
+  ),
+),
+```
+
+## Complete example
+
+A candlestick chart with BTC OHLC data, dashed grid, custom axis titles, and an animated crosshair indicator:
+
+```dart
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+class BtcCandlestickChart extends StatelessWidget {
+  const BtcCandlestickChart({super.key});
+
+  // Simplified Jan 2023 BTC data (x = day index, 0-based)
+  static const List<(double, double, double, double, double)> _ohlc = [
+    // (x,   open,    high,    low,     close)
+    (0,  16541, 16611, 16487, 16618),
+    (1,  16618, 16755, 16536, 16717),
+    (2,  16717, 17041, 16710, 16964),
+    (3,  16964, 17218, 16896, 17185),
+    (4,  17185, 17489, 17095, 17163),
+    (5,  17163, 17252, 16941, 17135),
+    (6,  17135, 17314, 17100, 17251),
+    (7,  17251, 17495, 17197, 17449),
+    (8,  17449, 17648, 17334, 17598),
+    (9,  17598, 17840, 17512, 17779),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    const gridLine = FlLine(
+      color: Color(0x33607d8b),
+      strokeWidth: 0.5,
+      dashArray: [8, 4],
+    );
+
+    return AspectRatio(
+      aspectRatio: 1.6,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 18, top: 8),
+        child: CandlestickChart(
+          CandlestickChartData(
+            candlestickSpots: _ohlc.map((d) {
+              return CandlestickSpot(
+                x: d.$1,
+                open: d.$2,
+                high: d.$3,
+                low: d.$4,
+                close: d.$5,
+              );
+            }).toList(),
+            minX: -0.5,
+            maxX: 9.5,
+            gridData: const FlGridData(
+              show: true,
+              getDrawingHorizontalLine: _constGridLine,
+              getDrawingVerticalLine: _constGridLine,
+            ),
+            borderData: FlBorderData(
+              show: true,
+              border: Border.all(color: const Color(0x44607d8b)),
+            ),
+            titlesData: FlTitlesData(
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 64,
+                  maxIncluded: false,
+                  minIncluded: false,
+                  getTitlesWidget: (value, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(
+                      '\$${value.toInt()}',
+                      style: const TextStyle(
+                        color: Colors.amber,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              bottomTitles: AxisTitles(
+                axisNameWidget: const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Jan 2023 (day)',
+                    style: TextStyle(color: Colors.green, fontSize: 12),
+                  ),
+                ),
+                axisNameSize: 28,
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 28,
+                  interval: 2,
+                  getTitlesWidget: (value, meta) => SideTitleWidget(
+                    meta: meta,
+                    child: Text(
+                      (value.toInt() + 1).toString(),
+                      style: const TextStyle(
+                        color: Colors.green, fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            touchedPointIndicator: AxisSpotIndicator(
+              painter: AxisLinesIndicatorPainter(
+                verticalLineProvider: (x) => VerticalLine(
+                  x: x,
+                  color: Colors.blueGrey.withValues(alpha: 0.5),
+                  strokeWidth: 1,
+                ),
+                horizontalLineProvider: (y) => HorizontalLine(
+                  y: y,
+                  color: Colors.amber.withValues(alpha: 0.8),
+                  strokeWidth: 1,
+                  label: HorizontalLineLabel(
+                    show: true,
+                    style: const TextStyle(
+                      color: Colors.amber,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    labelResolver: (l) => '\$${l.y.toInt()}',
+                    alignment: Alignment.topLeft,
+                  ),
+                ),
+              ),
+            ),
+            candlestickTouchData: CandlestickTouchData(
+              touchTooltipData: CandlestickTouchTooltipData(
+                getTooltipColor: (_) => Colors.blueGrey.shade900,
+                getTooltipItems: (spot) => CandlestickTooltipItem(
+                  'O: \$${spot.open.toInt()}\n'
+                  'H: \$${spot.high.toInt()}\n'
+                  'L: \$${spot.low.toInt()}\n'
+                  'C: \$${spot.close.toInt()}',
+                  textStyle: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        ),
+      ),
+    );
+  }
+
+  static FlLine _constGridLine(double _) => const FlLine(
+    color: Color(0x33607d8b),
+    strokeWidth: 0.5,
+    dashArray: [8, 4],
+  );
+}
+```
+
+<Tabs>
+  <Tab title="Custom painter">
+    ```dart
+    // Implement ICandlestickPainter for a hollow-candle style
+    class HollowCandlestickPainter implements ICandlestickPainter {
+      @override
+      void draw(
+        Canvas canvas,
+        CandlestickSpot spot,
+        Offset top,
+        Offset bottom,
+        Offset openOffset,
+        Offset closeOffset,
+        double width,
+      ) {
+        final isUp = spot.close >= spot.open;
+        final paint = Paint()
+          ..color = isUp ? Colors.green : Colors.red
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5;
+
+        // Wick
+        canvas.drawLine(top, bottom, paint);
+        // Hollow body
+        canvas.drawRect(Rect.fromPoints(openOffset, closeOffset), paint);
+      }
+    }
+
+    CandlestickChartData(
+      candlestickPainter: HollowCandlestickPainter(),
+      candlestickSpots: [ /* ... */ ],
+    )
+    ```
+  </Tab>
+  <Tab title="Manual tooltip">
+    ```dart
+    CandlestickChartData(
+      candlestickTouchData: CandlestickTouchData(
+        handleBuiltInTouches: false,
+      ),
+      showingTooltipIndicators: [touchedIndex],
+    )
+    ```
+  </Tab>
+  <Tab title="Without crosshair">
+    ```dart
+    // Simply omit touchedPointIndicator
+    CandlestickChartData(
+      candlestickSpots: [ /* ... */ ],
+      // touchedPointIndicator not set — no crosshair lines
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+`minX` and `maxX` should include half-candle padding on each side (e.g. `-0.5` to `n - 0.5`) so the first and last candles are not clipped to the border.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Touch interactivity" href="/guides/touch-interactivity">
+    Full reference for touch events, callbacks, and custom indicators.
+  </Card>
+  <Card title="Animations" href="/guides/animations">
+    Configure implicit animation speed and easing curves.
+  </Card>
+  <Card title="Line Chart" href="/charts/line-chart">
+    Time-series lines — an alternative for showing closing prices only.
+  </Card>
+  <Card title="API Reference" href="https://pub.dev/documentation/fl_chart/latest/fl_chart/CandlestickChart-class.html">
+    Full Dart API docs for CandlestickChart on pub.dev.
+  </Card>
+</CardGroup>
